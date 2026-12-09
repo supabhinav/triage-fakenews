@@ -1,0 +1,122 @@
+# TRIAGE: trust-aware routing for cross-domain multimodal fake news detection
+
+Code for the paper *"Know When to Trust Whom: Trust-Aware Routing between Multimodal Pattern Experts and
+Evidence-Grounded LLM Fact-Checkers for Cross-Domain Fake News Detection"* (under review).
+
+The work starts from a reproduction of Setiawan et al., *An image and text-based fake news detection with transfer
+learning*, PLoS ONE 20(6): e0324394, 2025 (CLIP + LoRA on a 4k-post Fakeddit subset, Snopes transfer test). It then
+asks which signal transfers across domains:
+
+- **Pattern experts** trained on Fakeddit: frozen CLIP/SigLIP fusion, CLIP-L and SigLIP with LoRA, DeBERTa-v3, and
+  Qwen2.5-VL-3B/7B fine-tuned with LoRA, combined in a late-fusion stack.
+- **Knowledge experts** used zero-shot: Qwen2.5-VL-3B/7B and Qwen2.5-7B/14B/32B fact-checker prompts, optionally with
+  retrieved evidence.
+- **TRIAGE** calibrates both experts and routes each post between them with a gate that uses only label-free signals
+  (out-of-distribution scores, confidence, expert disagreement). It is evaluated leave-one-domain-out on Fakeddit,
+  Snopes and MediaEval 2016.
+
+## Layout
+
+```
+fnd/                 shared helpers: paths, label mappings, prompts, metrics, significance tests
+scripts/
+  data/              download + clean Fakeddit subset, Snopes, MediaEval 2016, the 20k Fakeddit pool
+  baseline/          frozen CLIP/ALIGN probes (base-paper reproduction)
+  pattern_experts/   frozen fusion heads, LoRA encoders (CLIP-B/32, CLIP-L/14-336, SigLIP), DeBERTa, Qwen2.5-VL LoRA
+  knowledge_experts/ zero-shot LLM/VLM fact-checker scoring, Snopes text LoRA
+  stacking/          late-fusion stacks, F1/precision tables, ablation + significance, disagreement-aware stacking
+  scaling/           training-set-size curve (1k to 20k posts)
+  robustness/        image/text perturbations
+  analysis/          explainability, calibration, rationale distillation, cost benchmark
+  cross_domain/      MediaEval analysis, mixed-domain fine-tuning
+  extensions/        consistency features, OCR, captions, gated fusion, noisy-label check
+  evidence/          Wikipedia / web evidence retrieval with leakage filters, evidence-augmented verifiers
+  triage/            the TRIAGE router and its ablations (CPU only)
+pipelines/           00_data.sh ... 10_triage.sh: the run order used for the paper
+notebooks/           week-3 core pipeline and week-4 knowledge-expert notebooks (same steps, notebook form)
+configs/hparams.yaml all seeds and hyperparameters in one place (reference record)
+data/                label mapping, split / id files (no posts or images)
+env/                 environment file and exact versions of the paper runs
+```
+
+## Setup
+
+```bash
+git clone https://github.com/supabhinav/triage-fakenews && cd triage-fakenews
+pip install -r requirements.txt            # + requirements-extras.txt for OCR, evidence retrieval, distillation
+export FND_WORK=$PWD/work                  # all tables, features, predictions and checkpoints go here
+export FND_RAW=$FND_WORK/raw               # downloaded archives and images (several GB)
+bash pipelines/00_data.sh                  # builds data/fakeddit_clean.csv, snopes_clean.csv, mediaeval_clean.csv, splits.json
+```
+
+Run every command from the repository root. All runs in the paper used free cloud GPUs (Kaggle "GPU T4 x2", 2 x 16 GB,
+fp16; the first week on a Colab T4). Most scripts are resumable: they skip outputs that already exist.
+
+## Paper tables and figures
+
+Each row gives the pipeline stage that produces the inputs and the script that prints the table. Outputs land in
+`$FND_WORK/results/`. Trained models use seeds 0-4 unless the table says otherwise.
+
+| Paper item | What | Run |
+|---|---|---|
+| Table: datasets | dataset sizes, fake share | `pipelines/00_data.sh` (prints the counts) |
+| Table: hyperparameters | training settings | `configs/hparams.yaml` |
+| Table: reproduction of the base paper | frozen CLIP text/image/concat, ALIGN, CLIP+LoRA r=4/8/16, literal "50 iterations" | `pipelines/01_baseline.sh` -> `scripts/baseline/frozen_probes.py`, `scripts/pattern_experts/lora_encoders.py b32`, then `scripts/stacking/compute_all_f1.py` |
+| Table: main Fakeddit results; Fig: comparison bars | single models and stacks, 4k and 20k | `pipelines/01`-`04`; table from `scripts/stacking/compute_all_f1.py`, `stack_siglip_lora.py`, `scripts/extensions/round2_analysis.py` (QVL-LoRA stacks) |
+| Significance vs reproduced baseline; Fig: confusion matrix | paired bootstrap, McNemar, confusion of FULL stack | `scripts/stacking/ablation_significance.py` |
+| Fig: training-set size | scaling curve | `pipelines/05_scaling.sh` -> `scripts/scaling/scale_analysis.py` |
+| Table: leave-one-input-out ablation | which stack inputs matter | `scripts/stacking/ablation_significance.py` |
+| Table: extensions | consistency features, OCR, captions, ICG gated head, DeBERTa on caption/OCR | `pipelines/08_extensions.sh` -> `scripts/extensions/ext_analysis.py` |
+| Disagreement-aware stacking | DA-feat / DA-int / DA-gate | `scripts/stacking/disagreement_stack.py` |
+| Noisy-label check | cross-fitted flagging + retrain | `pipelines/08_extensions.sh` (noise_* + `round2_analysis.py`) |
+| Table: Snopes; Fig: which signal transfers | zero-shot transfer, majority baseline, LLM fact-checkers | `pipelines/03_knowledge_experts.sh` + `scripts/stacking/compute_all_f1.py`; Snopes text LoRA: `scripts/knowledge_experts/snopes_text_lora.py` |
+| Fig: scaling the LLM fact-checker | 3B -> 32B AUC on three datasets | `pipelines/03_knowledge_experts.sh` (scores) + `compute_all_f1.py`, `mediaeval_analysis.py` |
+| Table: MediaEval 2016 | zero-shot transfer, event-cluster CIs | `pipelines/07_cross_domain.sh` -> `scripts/cross_domain/mediaeval_analysis.py` |
+| Mixed-domain fine-tuning | QVL-LoRA + 100 Snopes + 100 MediaEval posts | `pipelines/07_cross_domain.sh` -> `mixed_domain_analysis.py` |
+| Table: evidence | AUC with Wikipedia / web / caption evidence, leakage controls | `pipelines/09_evidence.sh` -> `scripts/evidence/ev_analysis.py` |
+| Table + Fig: TRIAGE (LODO); Table: TRIAGE ablation; Fig: selective prediction | router results, ablations, deferral curve | `pipelines/10_triage.sh` -> `scripts/triage/triage.py` |
+| Fig: negated prompts | yes-bias / negation inversion | `scripts/knowledge_experts/score_llm.py vl3b (or vl7b) snopes claim_false,claim_false_text,...` + `compute_all_f1.py` |
+| Table + Fig: robustness | 9 perturbations | `pipelines/06_robustness_analysis.sh` -> `scripts/robustness/robustness_analysis.py` |
+| Table + Fig: calibration | ECE in and out of domain, temperature scaling | `scripts/analysis/calibration.py` |
+| Explainability | Grad-CAM, token attribution, modality Shapley, deletion test | `scripts/analysis/xai.py` |
+| Rationale distillation | LLM-rationale auxiliary loss for CLIP-L | `scripts/analysis/rationale_gen.py`, `rationale_distill.py` |
+| Table: cost | parameters, latency, memory on one T4 | `scripts/analysis/efficiency_bench.py` |
+
+Quick check that the setup is right: `python scripts/pattern_experts/frozen_fusion.py --no-qwen` should print
+`all + mlp` accuracy 0.858 +- 0.003 and AUC 0.931 on the Fakeddit test set (about 15 minutes on one T4).
+
+## Conventions
+
+- Label 1 = fake in every dataset; precision, recall and F1 are for the fake class; threshold 0.5 unless stated.
+- Test set = the base paper's 4,210-post Fakeddit validation file, never used for training, early stopping or stacking.
+  Stackers and thresholds are fitted on each seed's 400 validation posts.
+- Per-post predictions are saved as `results/probs_{,val_,snopes_,me_}<model>_s<seed>.npy` (order = `splits.json`
+  test ids, `snopes_clean.csv`, `mediaeval_clean.csv`); LLM scores as `results/<model>_<dataset>_<prompt>.csv`.
+- Snopes is 70.9% fake, so accuracy there is compared with the 0.709 majority rate; we report AUC and macro-F1.
+
+## Released artifacts
+
+The datasets are not redistributed (see `data/README.md`). To check our numbers without retraining, the following will be
+attached to the GitHub release and archived on Zenodo:
+
+- per-post predictions of every model and seed (`results/*.npy`, LLM score `*.csv`)
+- LoRA adapters + classification heads (`ckpt/`) for CLIP-B/32, CLIP-L, SigLIP, Qwen2.5-VL-3B/7B
+- split and id files (`data/splits/`), including the 20k Fakeddit pool ids
+- the filtered evidence sets used for the evidence experiments
+
+## Known differences from the paper runs
+
+- The paper runs were driven from Kaggle notebooks; this repository contains the same scripts with paths made
+  configurable and the notebook-only glue (session restore, job queues) removed. The pipelines give the run order.
+- Web-search evidence and the 20k Fakeddit image pool depend on what was online in December 2026; use the released
+  evidence sets and id lists for an exact rerun.
+- fp16 inference on T4 GPUs is not bit-exact across hardware; expect differences in the third decimal.
+
+## Citation
+
+See `CITATION.cff`. Please also cite the base paper (Setiawan et al., PLoS ONE 2025) and the dataset papers
+(Fakeddit, Nakamura et al. 2020; MediaEval 2016 Verifying Multimedia Use, Boididou et al.).
+
+## License
+
+Code: MIT (see `LICENSE`). Datasets keep their original licenses and terms of use.

@@ -1,0 +1,14 @@
+rating,label,kept
+True,0,yes
+Mostly True,0,yes
+Correct Attribution,0,yes
+False,1,yes
+Mostly False,1,yes
+Miscaptioned,1,yes
+Misattributed,1,yes
+Labeled Satire,1,yes
+Originated as Satire,1,yes
+Legend,1,yes
+Mixture,,no (ambiguous)
+Unproven,,no (ambiguous)
+Outdated,,no (ambiguous)

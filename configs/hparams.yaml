@@ -1,0 +1,58 @@
+# Reference record of the settings used in the paper. The scripts hard-code these values (or read the env
+# variables named here); this file documents them in one place and is not read by the code.
+seeds: [0, 1, 2, 3, 4]            # split seed = model seed; QVL-3B used seeds 0-3, QVL-7B seed 0 (4k) / 0-1 (10k)
+hardware: "Kaggle, 2x NVIDIA T4 16 GB (one process per GPU unless noted); Colab T4 for the first week"
+threshold: 0.5                    # all reported P/R/F1/accuracy unless a table says otherwise
+splits:
+  test: "authors' validation file, 4,210 posts (fixed)"
+  train_val: "per seed: stratified 3,600 / 400 from the authors' 4,000 training posts (sklearn train_test_split, random_state=seed)"
+  scaling: "nested sizes 1k, 2k, 3.6k, 10k, 20k (data/scale_splits.json); extra posts from full Fakeddit, disjoint by id and normalised title"
+
+frozen_fusion:                    # scripts/pattern_experts/frozen_fusion.py, fusion_heads.py
+  encoders: [openai/clip-vit-base-patch32, google/siglip-so400m-patch14-384]
+  feature_set_all: "CLIP v(768), t(512), inter=[cos, |ve-te|, ve*te]; SigLIP v(1152), t(1152)"
+  head: "Linear(d,512) - GELU - Dropout(0.3) - Linear(512,1), z-scored on train"
+  optimizer: {name: AdamW, lr: 2.0e-4, weight_decay: 0.01, batch: 32, max_epochs: 50, early_stop: "val macro-F1, patience 5"}
+
+probes:                           # scripts/baseline/frozen_probes.py
+  paper_regime: {steps: 50, batch: 8, optimizer: Adam, lr: 2.0e-4}
+  tuned_regime: {max_epochs: 50, batch: 8, optimizer: Adam, lr: 2.0e-4, early_stop: "val macro-F1, patience 5"}
+
+lora_encoders:                    # scripts/pattern_experts/lora_encoders.py (+ clipL_lora*.py, siglip_lora*.py)
+  common: {lora_alpha: "2r", lora_dropout: 0.1, targets: [q_proj, v_proj], optimizer: AdamW, weight_decay: 0.01, schedule: OneCycleLR pct_start 0.1}
+  clip_b32: {r: 16, also: [4, 8], lr_lora: 1.0e-4, lr_head: 2.0e-4, max_epochs: 10, patience: 3, batch: 16, precision: fp32,
+             head: "Linear(768+512, 1) on raw pooled outputs (paper Algorithm 1)"}
+  siglip_so400m: {r: 16, lr_lora: 1.0e-4, lr_head: 5.0e-4, max_epochs: 6, patience: 2, batch: "8 x 2 accumulation", precision: fp16 + grad checkpointing,
+                  head: "MLP on [v, t, v*t]"}
+  clip_L14_336: {r: 16, lr_lora: 1.0e-4, lr_head: 5.0e-4, max_epochs: 6, patience: 2, batch: "8 x 2 accumulation", precision: fp16 + grad checkpointing,
+                 head: "Linear(3*768,512) - GELU - Dropout(0.2) - Linear(512,1) on projected [v, t, v*t]"}
+  v2_variants: {r: 8, targets: [q_proj, k_proj, v_proj, out_proj, fc1, fc2], lr_lora: 2.0e-4, max_epochs: 5}
+
+deberta_v3_large:                 # scripts/pattern_experts/deberta_text.py
+  {full_finetune: true, lr: 1.0e-5, warmup: 0.1, max_epochs: 5, patience: 2, batch: 16, max_length: 96}
+
+qwen_vl_lora:                     # scripts/pattern_experts/qvl_lora.py
+  models: [Qwen/Qwen2.5-VL-3B-Instruct, Qwen/Qwen2.5-VL-7B-Instruct]
+  task: "Yes/No answer to the post_fake prompt; p_fake = softmax over the Yes/No logits"
+  lora: {r: 16, lora_alpha: 32, lora_dropout: 0.05, targets: "q,k,v,o,gate,up,down projections of the language model (vision tower frozen)"}
+  optimizer: {name: AdamW, lr: 1.0e-4, weight_decay: 0.0, batch: "4 x 4 accumulation", epochs: "2 (4k) / 1 (10k, 20k)"}
+  image_max_pixels: "256*28*28 (default) or 512*28*28 (QVL_MAXPIX=512)"
+  precision: fp16 (T4 has no bf16)
+
+knowledge_experts:                # scripts/knowledge_experts/score_llm.py, prompts in fnd/prompts.py
+  scoring: "next-token p(Yes) vs p(No), renormalised; non-finite -> 0.5"
+  models:
+    vl3b: {id: Qwen/Qwen2.5-VL-3B-Instruct, dtype: fp16, max_pixels: "448*448"}
+    vl7b: {id: Qwen/Qwen2.5-VL-7B-Instruct, dtype: fp16, device_map: "auto over 2 GPUs"}
+    llm7b: {id: Qwen/Qwen2.5-7B-Instruct, dtype: fp16}
+    llm14b: {id: Qwen/Qwen2.5-14B-Instruct, quantization: "bitsandbytes 4-bit nf4, fp16 compute"}
+    llm32b: {id: unsloth/Qwen2.5-32B-Instruct-bnb-4bit, quantization: "pre-quantised nf4"}
+
+stacking:                         # scripts/stacking/*
+  meta_learner: "LogisticRegression(C=1.0) on base-model logits, fitted on each seed's 400 validation posts"
+  significance: "paired bootstrap, 2,000 resamples, seed-ensembled probabilities; exact McNemar; MediaEval also event-cluster bootstrap"
+
+triage:                           # scripts/triage/triage.py
+  protocol: "leave-one-domain-out (LODO-shift and LODO-strict) over Fakeddit / Snopes / MediaEval-EN; no target labels"
+  calibration: "Platt per expert"
+  router: "soft gate on label-free reliability signals (Mahalanobis + kNN OOD scores, expert confidence, expert gap, pattern-expert disagreement)"

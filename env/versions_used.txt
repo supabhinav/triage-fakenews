@@ -1,0 +1,2 @@
+# Exact versions of the paper runs (Kaggle "GPU T4 x2" image, December 2026).
+# TO BE FILLED: run `python scripts/env_report.py` in the same Kaggle image and paste the output here.

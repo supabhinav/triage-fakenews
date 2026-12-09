@@ -1,0 +1,13 @@
+work/
+raw/
+ckpt/
+*.npy
+*.npz
+*.pt
+*.safetensors
+*.tgz
+*.zip
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
