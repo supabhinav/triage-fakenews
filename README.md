@@ -1,7 +1,6 @@
-# TRIAGE: trust-aware routing for cross-domain multimodal fake news detection
+# TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection
 
-Code for the paper *"Know When to Trust Whom: Trust-Aware Routing between Multimodal Pattern Experts and
-Evidence-Grounded LLM Fact-Checkers for Cross-Domain Fake News Detection"* (under review).
+Code for the paper *"TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"* (under review).
 
 The work starts from a reproduction of Setiawan et al., *An image and text-based fake news detection with transfer
 learning*, PLoS ONE 20(6): e0324394, 2025 (CLIP + LoRA on a 4k-post Fakeddit subset, Snopes transfer test). It then

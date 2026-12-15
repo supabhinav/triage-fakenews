@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this code, please cite the paper below."
-title: "TRIAGE: code for trust-aware routing between multimodal pattern experts and evidence-grounded LLM fact-checkers"
+title: "Code for TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"
 type: software
 license: MIT
 version: 0.1.0
@@ -12,7 +12,7 @@ repository-code: "https://github.com/supabhinav/triage-fakenews"
 keywords: [fake news detection, multimodal, CLIP, LoRA, vision-language models, LLM fact-checking, domain shift]
 preferred-citation:
   type: article
-  title: "Know When to Trust Whom: Trust-Aware Routing between Multimodal Pattern Experts and Evidence-Grounded LLM Fact-Checkers for Cross-Domain Fake News Detection"
+  title: "TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"
   authors:
     - family-names: "AUTHOR-SURNAME"
       given-names: "AUTHOR-GIVEN-NAME"
