@@ -1,0 +1,5 @@
+a,b,d_auc_post,d_auc_event
+Knowledge ens: VL-7B text + 14B fact + 32B fact (Snopes recipe),Late BEST: all+MLP + SigLIP-LoRA + CLIP-L-LoRA + Qwen-3B,"-0.1572 [-0.2087, -0.1037] p=1.0000","-0.1190 [-0.3285, +0.1623] p=0.8210"
+Late BEST: all+MLP + SigLIP-LoRA + CLIP-L-LoRA + Qwen-3B,"CLIP B/32 LoRA r16 (paper method, re-run)","+0.0167 [-0.0254, +0.0620] p=0.2370","+0.0049 [-0.1910, +0.1791] p=0.4585"
+Qwen2.5-32B fact,Qwen2.5-14B fact,"+0.0092 [-0.0196, +0.0373] p=0.2550","+0.0093 [-0.0566, +0.0677] p=0.3710"
+Router -> late BEST | knowledge ens,Late BEST: all+MLP + SigLIP-LoRA + CLIP-L-LoRA + Qwen-3B,"-0.0153 [-0.0353, +0.0011] p=0.9680","-0.0180 [-0.0554, +0.0062] p=0.9215"

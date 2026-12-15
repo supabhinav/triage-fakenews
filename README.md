@@ -30,11 +30,12 @@ scripts/
   analysis/          explainability, calibration, rationale distillation, cost benchmark
   cross_domain/      MediaEval analysis, mixed-domain fine-tuning
   extensions/        consistency features, OCR, captions, gated fusion, noisy-label check
-  evidence/          Wikipedia / web evidence retrieval with leakage filters, evidence-augmented verifiers
+  evidence/          Wikipedia / web / reverse-image evidence retrieval with leakage filters, evidence-augmented verifiers
   triage/            the TRIAGE router and its ablations (CPU only)
 pipelines/           00_data.sh ... 10_triage.sh: the run order used for the paper
 notebooks/           week-3 core pipeline and week-4 knowledge-expert notebooks (same steps, notebook form)
 configs/hparams.yaml all seeds and hyperparameters in one place (reference record)
+results/             result tables and write-ups from the paper runs (see "Results files" below)
 data/                label mapping, split / id files (no posts or images)
 env/                 environment file and exact versions of the paper runs
 ```
@@ -74,6 +75,10 @@ Each row gives the pipeline stage that produces the inputs and the script that p
 | Table: MediaEval 2016 | zero-shot transfer, event-cluster CIs | `pipelines/07_cross_domain.sh` -> `scripts/cross_domain/mediaeval_analysis.py` |
 | Mixed-domain fine-tuning | QVL-LoRA + 100 Snopes + 100 MediaEval posts | `pipelines/07_cross_domain.sh` -> `mixed_domain_analysis.py` |
 | Table: evidence | AUC with Wikipedia / web / caption evidence, leakage controls | `pipelines/09_evidence.sh` -> `scripts/evidence/ev_analysis.py` |
+| Table: reverse-image evidence | Yandex reverse image search pages as evidence (revimg, all + revimg), source-post leak filter | `pipelines/09_evidence.sh` (second half) -> `scripts/evidence/rev_retrieve.py`, `rev_build.py`, `rev_analysis.py` |
+| Event-disjoint mixed-domain check | xd100 gain on unseen images / unseen MediaEval events (xdev runs) | `pipelines/07_cross_domain.sh` -> `scripts/cross_domain/xd_disjoint.py` |
+| Fusion-head baselines | cross-attention and bilinear (MFB) heads, alone and in the stack | `pipelines/08_extensions.sh` -> `scripts/extensions/ext_fusion.py xattn ...`, `fusion_heads_analysis.py` |
+| 512 px QVL ablation | QVL-3B LoRA trained at 512 px on 20k posts | `pipelines/02_pattern_experts.sh` (px512 runs) -> `scripts/extensions/px512_stack.py` |
 | Table + Fig: TRIAGE (LODO); Table: TRIAGE ablation; Fig: selective prediction | router results, ablations, deferral curve | `pipelines/10_triage.sh` -> `scripts/triage/triage.py` |
 | Fig: negated prompts | yes-bias / negation inversion | `scripts/knowledge_experts/score_llm.py vl3b (or vl7b) snopes claim_false,claim_false_text,...` + `compute_all_f1.py` |
 | Table + Fig: robustness | 9 perturbations | `pipelines/06_robustness_analysis.sh` -> `scripts/robustness/robustness_analysis.py` |
@@ -103,6 +108,20 @@ attached to the GitHub release and archived on Zenodo:
 - LoRA adapters + classification heads (`ckpt/`) for CLIP-B/32, CLIP-L, SigLIP, Qwen2.5-VL-3B/7B
 - split and id files (`data/splits/`), including the 20k Fakeddit pool ids
 - the filtered evidence sets used for the evidence experiments
+
+## Results files
+
+`results/` holds the numbers behind the paper, as produced on Kaggle (no per-post probabilities or checkpoints):
+
+- `results/all_results_f1.md`, `results/all_results_f1.csv`: accuracy, fake-class P/R/F1, macro-F1 and AUC for every run (4k regime).
+- `results/tables/`: raw tables written by the analysis scripts (scaling, robustness, calibration, efficiency, MediaEval,
+  evidence and reverse-image evidence, leak diagnostics, QVL-LoRA 4k/20k stacks, round-2 and px512 tables, extensions,
+  fusion heads, disagreement stacking, TRIAGE tables, event-disjoint check, Snopes text LoRA).
+- `results/writeups/`: one write-up per experiment round, in run order (`week3_*` ... `week5_*`, `dec5_results.md`,
+  `extensions_results.md`, `evidence_retrieval_results.md`, `qwenvl_lora_results.md`, `mediaeval_results.md`,
+  `round_dec8_results.md` (final 20k stack + QVL-LoRA, 3 seeds: acc .906, F1 .891, AUC .966),
+  `reverse_image_evidence_results.md`). File paths inside them refer to the original Kaggle working copies;
+  the cleaned script of the same name lives under `scripts/`. Kaggle accounts are anonymised as "account A-D".
 
 ## Known differences from the paper runs
 

@@ -1,0 +1,4 @@
+dataset,n,has_wiki,mean_web,claims_with_factcheck_hit,claims_with_snopes_hit,claims_with_dataset_hit,mean_verdict_snippets_raw,has_clean_web,leak_auc_factcheck_count,leak_auc_verdict_count
+snopes,406,1.0,5.72,0.791,0.786,0.071,1.75,0.712,0.688,0.751
+me,300,0.99,5.48,0.163,0.063,0.017,0.6,0.777,0.592,0.59
+fd,375,0.997,6.36,0.021,0.005,0.013,0.16,0.949,0.497,0.503

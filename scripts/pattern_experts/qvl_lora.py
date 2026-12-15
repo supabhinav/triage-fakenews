@@ -71,7 +71,11 @@ def run(seed):
     TRF = os.environ.get('QVL_TRIDS'); XD = int(os.environ.get('QVL_XD', 0)); XSC = os.environ.get('QVL_XSC'); xd_ids = []
     if TRF: tr = [str(i) for i in json.load(open(TRF))[str(seed)]]
     if XD:  # mixed-domain: add XD Snopes + XD MediaEval-EN posts to training (they are excluded from cross-domain eval later)
-        r_ = np.random.default_rng(100 + seed); xd_ids = [str(i) for i in r_.choice(sn.id.values, XD, replace=False)] + [str(i) for i in r_.choice(me[me.en == 1].id.values, XD, replace=False)]
+        r_ = np.random.default_rng(100 + seed); mpool = me[me.en == 1].copy()
+        if 'event' not in mpool.columns: mpool['event'] = mpool.image_id.astype(str).str.rsplit('_', n=1).str[0]
+        if os.environ.get('QVL_XDEV'):  # event-disjoint: ME training posts only from even-indexed events; eval on odd-indexed events
+            evs = sorted(mpool.event.astype(str).unique()); mpool = mpool[mpool.event.astype(str).isin(evs[0::2])]
+        xd_ids = [str(i) for i in r_.choice(sn.id.values, XD, replace=False)] + [str(i) for i in r_.choice(mpool.id.values, min(XD, len(mpool)), replace=False)]
         tr = tr + xd_ids; json.dump(xd_ids, open(f'{RES}/xd_ids_{name}.json', 'w'))
     print(name, 'train posts', len(tr), flush=True)
     if SMOKE: tr, va, te, snid, meid = tr[:48], va[:24], te[:24], snid[:16], meid[:16]

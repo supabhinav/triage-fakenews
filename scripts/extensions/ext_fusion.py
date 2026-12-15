@@ -26,6 +26,7 @@ BLK = {'v32': lambda i: get('c32', 'v', i), 't32': lambda i: get('c32', 't', i),
 BASE = ['v32', 't32', 'inter', 'vsig', 'tsig']; CAP = ['cap32', 'capsig']; OCR = ['ocr32', 'ocrsig', 'ocrflags']
 VAR = {'base': BASE, 'cons': BASE + ['cons'], 'cap': BASE + CAP, 'ocr': BASE + OCR, 'capocr': BASE + CAP + OCR, 'capcons': BASE + CAP + ['cons'],
        'ocrcons': BASE + OCR + ['cons'], 'full': BASE + CAP + ['ocr32', 'ocrsig', 'cons'], 'gated': BASE + CAP + ['ocr32', 'ocrsig', 'cons'],
+       'xattn': BASE, 'bilinear': BASE, 'xattn_cons': BASE + ['cons'], 'bilinear_cons': BASE + ['cons'],
        'consonly': ['cons'], 'textonly': ['t32', 'tsig'], 'textcap': ['t32', 'tsig'] + CAP, 'textcapocr': ['t32', 'tsig'] + CAP + OCR, 'imgonly': ['v32', 'vsig']}
 GATE_BR = {'visual': ['v32', 'vsig', 'cap32', 'capsig'], 'textual': ['t32', 'tsig', 'ocr32', 'ocrsig'], 'cross': ['inter', 'cons']}
 def build(blocks, ids):
@@ -46,6 +47,36 @@ class Gated(nn.Module):
         g = torch.softmax(s.gate(x[:, s.cix.to(x.device)]), -1); s.last_g = g
         h = torch.stack([s.enc[b](x[:, i.to(x.device)]) for b, i in s.ix.items()], 1)
         return s.out((g.unsqueeze(-1) * h).sum(1)).squeeze(-1)
+class XAttn(nn.Module):
+    """Cross-attention fusion on pooled encoder features: each backbone embedding (CLIP B/32, SigLIP) becomes one token per modality;
+    text tokens attend to image tokens and image tokens attend to text tokens (4-head MHA, residual + LayerNorm), then pooled.
+    The CLIP interaction block (and consistency feats if present) are added to the classifier input."""
+    def __init__(s, sl, d=256):
+        super().__init__(); s.sl = sl; s.img = [b for b in ('v32', 'vsig') if b in sl]; s.txt = [b for b in ('t32', 'tsig') if b in sl]
+        s.proj = nn.ModuleDict({b: nn.Sequential(nn.Linear(sl[b][1] - sl[b][0], d), nn.LayerNorm(d)) for b in s.img + s.txt})
+        s.typ = nn.Parameter(torch.zeros(2, d)); s.t2i = nn.MultiheadAttention(d, 4, dropout=0.1, batch_first=True); s.i2t = nn.MultiheadAttention(d, 4, dropout=0.1, batch_first=True)
+        s.ln1, s.ln2 = nn.LayerNorm(d), nn.LayerNorm(d); s.extra = [b for b in sl if b not in s.img + s.txt]
+        de = sum(sl[b][1] - sl[b][0] for b in s.extra); s.ex = nn.Sequential(nn.Linear(de, d), nn.GELU()) if de else None
+        s.head = nn.Sequential(nn.Dropout(0.3), nn.Linear(4 * d + (d if de else 0), 256), nn.GELU(), nn.Dropout(0.3), nn.Linear(256, 1)); s.last_att = None
+    def forward(s, x):
+        I = torch.stack([s.proj[b](x[:, slice(*s.sl[b])]) for b in s.img], 1) + s.typ[0]; T = torch.stack([s.proj[b](x[:, slice(*s.sl[b])]) for b in s.txt], 1) + s.typ[1]
+        t2, a = s.t2i(T, I, I); i2, _ = s.i2t(I, T, T); s.last_att = a; T2, I2 = s.ln1(T + t2).mean(1), s.ln2(I + i2).mean(1)
+        h = [T2, I2, T2 * I2, (T2 - I2).abs()]
+        if s.ex is not None: h.append(s.ex(torch.cat([x[:, slice(*s.sl[b])] for b in s.extra], 1)))
+        return s.head(torch.cat(h, 1)).squeeze(-1)
+class Bilinear(nn.Module):
+    """Low-rank bilinear pooling (MFB, Yu et al. 2017): image = [CLIP v, SigLIP v], text = [CLIP t, SigLIP t];
+    z = sum-pool_k(U x * V y), power + L2 normalisation; extra blocks (interaction, consistency) via a linear branch."""
+    def __init__(s, sl, o=256, k=5):
+        super().__init__(); s.sl, s.o, s.k = sl, o, k; s.img = [b for b in ('v32', 'vsig') if b in sl]; s.txt = [b for b in ('t32', 'tsig') if b in sl]
+        di = sum(sl[b][1] - sl[b][0] for b in s.img); dt = sum(sl[b][1] - sl[b][0] for b in s.txt)
+        s.U, s.V, s.dp = nn.Linear(di, o * k), nn.Linear(dt, o * k), nn.Dropout(0.1); s.extra = [b for b in sl if b not in s.img + s.txt]
+        de = sum(sl[b][1] - sl[b][0] for b in s.extra); s.ex = nn.Sequential(nn.Linear(de, 128), nn.GELU()) if de else None
+        s.head = nn.Sequential(nn.Dropout(0.3), nn.Linear(o + (128 if de else 0), 256), nn.GELU(), nn.Dropout(0.3), nn.Linear(256, 1))
+    def forward(s, x):
+        cat = lambda bs: torch.cat([x[:, slice(*s.sl[b])] for b in bs], 1)
+        z = s.dp(s.U(cat(s.img)) * s.V(cat(s.txt))).view(-1, s.o, s.k).sum(-1); z = torch.sign(z) * torch.sqrt(z.abs() + 1e-8); z = F.normalize(z, dim=1)
+        h = [z] + ([s.ex(cat(s.extra))] if s.ex is not None else []); return s.head(torch.cat(h, 1)).squeeze(-1)
 def set_seed(s): random.seed(s); np.random.seed(s); torch.manual_seed(s); torch.cuda.manual_seed_all(s)
 def metrics(y, p):
     y = np.asarray(y); yp = (np.asarray(p) >= .5).astype(int)
@@ -76,7 +107,8 @@ for v in (sys.argv[1:] or list(VAR)):
         tag = f'ext_{v}_s{s}'
         Xtr, sl, ytr = build(VAR[v], SPL[f'train_{s}']); Xva, _, yva = build(VAR[v], SPL[f'val_{s}']); mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6
         nz = lambda X: (X - mu) / sd
-        m = train(Gated(sl) if v == 'gated' else MLP(Xtr.shape[1]), nz(Xtr), ytr, nz(Xva), yva, s)
+        net = Gated(sl) if v == 'gated' else XAttn(sl) if v.startswith('xattn') else Bilinear(sl) if v.startswith('bilinear') else MLP(Xtr.shape[1])
+        m = train(net, nz(Xtr), ytr, nz(Xva), yva, s, lr=1e-4 if v.startswith(('xattn', 'bilinear')) else 2e-4)
         Xte, _, yte = build(VAR[v], TE); Xsn, _, ysn = build(VAR[v], SN); Xme, _, yme = build(VAR[v], ME)
         P = {'probs_val_': pred(m, nz(Xva)), 'probs_': pred(m, nz(Xte)), 'probs_snopes_': pred(m, nz(Xsn)), 'probs_me_': pred(m, nz(Xme))}
         for pre, p in P.items(): np.save(f'{RES}/{pre}{tag}.npy', p)

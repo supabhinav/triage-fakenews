@@ -1,0 +1,5 @@
+dataset,k,features_base,features_ev,AUC_base,AUC_with_evidence,dAUC,frac_draws_better
+snopes,50,vl7b4+14b+32b,14b:all_clean+14b:cap_clean+14b:web_clean+14b:wiki+32b:all_clean+32b:web_clean+vl7b4:all_clean,0.747,0.754,0.007,0.64
+snopes,100,vl7b4+14b+32b,14b:all_clean+14b:cap_clean+14b:web_clean+14b:wiki+32b:all_clean+32b:web_clean+vl7b4:all_clean,0.758,0.78,0.022,0.74
+me,50,vl7b4+14b+32b,14b:all_clean+14b:cap_clean+14b:web_clean+14b:wiki+32b:all_clean+32b:web_clean+vl7b4:all_clean+vl7b4:cap_clean,0.52,0.587,0.067,0.87
+me,100,vl7b4+14b+32b,14b:all_clean+14b:cap_clean+14b:web_clean+14b:wiki+32b:all_clean+32b:web_clean+vl7b4:all_clean+vl7b4:cap_clean,0.533,0.622,0.089,0.98

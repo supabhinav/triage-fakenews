@@ -16,3 +16,11 @@ python $E/ev_llm.py 14b fd all_clean,web_clean,wiki
 python $E/ev_llm.py 32b snopes web_clean,all_clean,web_raw
 python $E/ev_llm.py 32b me all_clean,web_clean
 python $E/ev_analysis.py
+# Reverse image search evidence (Dec 12-13). Needs PicImageSearch==3.12.11. Uploads each dataset image to the engine.
+# Only Yandex returned results from cloud IPs on 2026-12-12 (Bing: "BCID not found", Google Lens: 0 items).
+for d in snopes me fd; do python $E/rev_retrieve.py yandex $d; done
+python $E/rev_build.py yandex snopes me fd        # leak filters (fact-check domains, source-post URL / title match) -> revimg, allrev, revimg_raw
+for d in snopes me fd; do CUDA_VISIBLE_DEVICES=1 python $E/ev_llm.py 14b $d revimg,allrev,revimg_raw; done & \
+for d in snopes me fd; do CUDA_VISIBLE_DEVICES=0 python $E/ev_llm.py vl7b $d revimg,allrev; done & wait
+for d in snopes me; do python $E/ev_llm.py 32b $d allrev; done
+python $E/rev_analysis.py                          # -> results/rev_table.csv, revleak_diag.csv

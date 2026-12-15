@@ -1,0 +1,4 @@
+dataset,engines,n,searched,has_any_result,mean_items,claims_with_factcheck_hit,claims_with_snopes_hit,claims_with_source_post_hit,claims_with_dataset_hit,mean_verdict_snippets_raw,has_clean_rev,leak_auc_factcheck_count,leak_auc_verdict_count,leak_auc_source_post,auc_n_pages
+snopes,yandex,406,0.961,0.961,35.98,0.567,0.463,0.022,0.039,0.87,0.961,0.546,0.588,0.504,0.533
+me,yandex,300,1.0,1.0,43.45,0.257,0.13,0.1,0.003,1.06,1.0,0.671,0.688,0.569,0.691
+fd,yandex,375,1.0,1.0,45.42,0.021,0.0,0.021,0.029,0.14,1.0,0.497,0.508,0.491,0.546

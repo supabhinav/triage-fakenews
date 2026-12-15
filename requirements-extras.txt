@@ -3,3 +3,4 @@ easyocr                    # OCR extension (scripts/extensions/ext_ocr.py)
 sentence-transformers      # rationale distillation / consistency features (all-MiniLM-L6-v2)
 pyserini                   # Wikipedia BM25 evidence (needs Java 21: openjdk-21-jdk-headless)
 ddgs                       # web-search evidence
+PicImageSearch==3.12.11      # reverse image search evidence (scripts/evidence/rev_retrieve.py)
