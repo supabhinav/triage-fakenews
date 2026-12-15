@@ -6,16 +6,24 @@ license: MIT
 version: 0.1.0
 date-released: 2026-12-09
 authors:
-  - family-names: "AUTHOR-SURNAME"      # TODO: fill in before release
-    given-names: "AUTHOR-GIVEN-NAME"
+  - family-names: "Jha"
+    given-names: "Abhinav"
+    affiliation: "Department of Computer Science and Engineering, National Institute of Technology Silchar, Assam, India"
+  - family-names: "Baruah"
+    given-names: "Ujwala"
+    affiliation: "Department of Computer Science and Engineering, National Institute of Technology Silchar, Assam, India"
 repository-code: "https://github.com/supabhinav/triage-fakenews"
 keywords: [fake news detection, multimodal, CLIP, LoRA, vision-language models, LLM fact-checking, domain shift]
 preferred-citation:
   type: article
   title: "TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"
   authors:
-    - family-names: "AUTHOR-SURNAME"
-      given-names: "AUTHOR-GIVEN-NAME"
+    - family-names: "Jha"
+      given-names: "Abhinav"
+      affiliation: "Department of Computer Science and Engineering, National Institute of Technology Silchar, Assam, India"
+    - family-names: "Baruah"
+      given-names: "Ujwala"
+      affiliation: "Department of Computer Science and Engineering, National Institute of Technology Silchar, Assam, India"
   year: 2026
   notes: "Under review. Journal, volume and DOI to be added on acceptance."
 references:
