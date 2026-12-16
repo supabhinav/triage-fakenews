@@ -1,6 +1,6 @@
 # TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection
 
-Code for the paper *"TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"* (under review).
+Code for the paper *"TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"* (Abhinav Jha and Ujwala Baruah, NIT Silchar; under review).
 
 The work starts from a reproduction of Setiawan et al., *An image and text-based fake news detection with transfer
 learning*, PLoS ONE 20(6): e0324394, 2025 (CLIP + LoRA on a 4k-post Fakeddit subset, Snopes transfer test). It then
@@ -13,6 +13,47 @@ asks which signal transfers across domains:
 - **TRIAGE** calibrates both experts and routes each post between them with a gate that uses only label-free signals
   (out-of-distribution scores, confidence, expert disagreement). It is evaluated leave-one-domain-out on Fakeddit,
   Snopes and MediaEval 2016.
+
+## Main results
+
+All numbers are on the base paper's fixed 4,210-post Fakeddit test set (fake-class P/R/F1, threshold 0.5) or zero-shot on
+the transfer sets. Means over seeds; full tables in `results/`.
+
+| System | Train posts | Acc | Precision | Recall | F1 | AUC |
+|---|---|---|---|---|---|---|
+| Base paper, CLIP+LoRA r16 (reported) | 4k | 0.833 | 0.881 | - | 0.794 | - |
+| CLIP+LoRA r16 (our reproduction, 5 seeds) | 4k | 0.838 | - | - | 0.810 | 0.908 |
+| Late-fusion stack (CLIP-L LoRA, SigLIP LoRA, frozen fusion, DeBERTa, Qwen-3B) | 4k | 0.884 | 0.890 | 0.841 | 0.865 | 0.952 |
+| Stack + Qwen2.5-VL-3B LoRA | 4k | 0.898 | - | - | 0.882 | - |
+| **Stack + Qwen2.5-VL-3B LoRA (3 seeds)** | 20k | **0.906** | **0.914** | **0.870** | **0.891** | **0.966** |
+
+Cross-domain (AUC; Fakeddit-trained pattern experts vs zero-shot knowledge experts):
+
+| | Snopes (412) | MediaEval 2016 EN (627) |
+|---|---|---|
+| Best Fakeddit-trained model | 0.54-0.68 | 0.69 |
+| Qwen2.5-32B fact-checker, zero-shot | 0.793 | near chance |
+| LLM ensemble + filtered web and reverse-image evidence | **0.842** | no gain |
+
+**TRIAGE** (leave-one-domain-out): mean AUC over the three datasets rises from 0.753 to **0.812** and Snopes AUC from
+0.617 to **0.832**, while Fakeddit AUC stays at 0.940.
+
+Also reported: Snopes accuracy in the base paper (0.714) equals the majority-class rate (0.709); unfiltered web evidence
+leaks Snopes labels; negated prompts invert VLM judgements (yes-bias). See `results/writeups/` for every experiment.
+
+## Reproduce
+
+```bash
+git clone https://github.com/supabhinav/triage-fakenews && cd triage-fakenews
+pip install -r requirements.txt                 # add requirements-extras.txt for OCR, evidence retrieval, distillation
+bash reproduce.sh check                         # ~15 min on one T4: data + frozen fusion sanity check (acc 0.858, AUC 0.931)
+bash reproduce.sh main                          # data -> baseline -> pattern + knowledge experts -> stacks (paper main tables)
+bash reproduce.sh all                           # every pipeline 00-10 (scaling, robustness, MediaEval, extensions, evidence, TRIAGE)
+bash reproduce.sh tables                        # CPU only: rebuild the tables from saved predictions in $FND_WORK/results
+```
+
+`reproduce.sh` runs the numbered scripts in `pipelines/` in order; each can also be run alone. The paper runs used Kaggle
+"GPU T4 x2" sessions.
 
 ## Layout
 
