@@ -27,5 +27,5 @@ Label 1 = fake everywhere.
   being regenerated.
 
 `prepare_data.py` rebuilds `splits.json` deterministically and, if `data/splits/splits.json` is present, prints whether
-the two are identical. Files to be added to `splits/` from the paper runs: `splits.json`, `scale_splits.json`,
-`fd20k_ids.csv`, `mediaeval_ids.csv`, `snopes_ids.csv` (ids and labels only).
+the two are identical. Included now: `splits.json`,
+`mediaeval_ids.csv`, `snopes_ids.csv`. Still to be added from the paper runs: `scale_splits.json`, `fd20k_ids.csv` (ids and labels only).
