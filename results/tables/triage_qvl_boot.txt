@@ -1,0 +1,27 @@
+# TRIAGE run WITH QVL-LoRA in pattern expert (results/trust_qvl) vs original run (results/trust). Seed-ensembled preds; paired bootstrap 2000 (ME event-cluster); p2 = two-sided. Dec 19 ~10:45 UTC, Kaggle account A, CPU (triage_qvl_boot.py).
+shift fd TRIAGE(full) AUC .959 vs .950 d +.010 [+.008,+.012] p<.001 | dacc +.017 p<.001
+shift fd Previous-best AUC .960 vs .949 d +.010 [+.009,+.012] p<.001 | dacc +.013 p<.001
+shift fd Pattern-only AUC .959 vs .949 d +.010 [+.008,+.012] p<.001 | dacc +.016 p<.001
+shift sn TRIAGE(full) AUC .684 vs .678 d +.007 [-.006,+.021] p .334 | dacc -.002 p .930
+shift sn Previous-best AUC .633 vs .619 d +.014 [-.003,+.031] p .103 | dacc -.039 p .032
+shift sn Pattern-only AUC .634 vs .621 d +.013 [-.002,+.030] p .098 | dacc +.010 p .472
+shift me TRIAGE(full) AUC .707 vs .695 d +.015 [-.033,+.074] p .613 | dacc +.022 p .290
+shift me Previous-best AUC .726 vs .706 d +.023 [-.024,+.092] p .421 | dacc +.018 p .772
+shift me Pattern-only AUC .706 vs .693 d +.016 [-.031,+.078] p .582 | dacc +.028 p .212
+strict fd TRIAGE(full) AUC .898 vs .880 d +.019 [+.016,+.021] p<.001 | dacc +.007 p .004
+strict fd Pattern-only AUC .959 vs .950 d +.010 [+.008,+.011] p<.001 | dacc +.020 p<.001
+strict sn TRIAGE(full) AUC .684 vs .678 d +.007 [-.007,+.020] p .310 | dacc -.003 p .914
+strict sn Previous-best AUC .633 vs .619 d +.014 [-.003,+.031] p .122 | dacc -.039 p .024
+strict sn Pattern-only AUC .634 vs .621 d +.013 [-.003,+.029] p .108 | dacc +.010 p .473
+strict me TRIAGE(full) AUC .707 vs .695 d +.015 [-.029,+.077] p .582 | dacc +.022 p .255
+strict me Previous-best AUC .726 vs .706 d +.024 [-.020,+.098] p .420 | dacc +.019 p .758
+strict me Pattern-only AUC .706 vs .693 d +.016 [-.029,+.079] p .575 | dacc +.029 p .167
+(strict fd Previous-best row fell in a read gap.)
+# TRIAGE-U (tq_bootU.py):
+shift fd TRIAGE-U AUC .955 vs .945 d +.010 [+.008,+.012] p<.001 | dacc +.015 p<.001
+shift sn TRIAGE-U AUC .837 vs .839 d -.001 [-.009,+.007] p .773 | dacc -.015 p .064
+shift me TRIAGE-U AUC .682 vs .668 d +.015 [-.010,+.053] p .368 | dacc +.021 p .279
+strict fd TRIAGE-U AUC .943 vs .928 d +.015 [+.013,+.017] p<.001 | dacc -.005 p .012
+strict sn TRIAGE-U AUC .837 vs .839 d -.001 [-.010,+.007] p .767 | dacc -.014 p .069
+strict me TRIAGE-U AUC .682 vs .668 d +.015 [-.009,+.055] p .380 | dacc +.022 p .249
+# Verdict: QVL-LoRA in the pattern expert significantly helps Fakeddit (+.010-.019 AUC, p<.001) for every system; Snopes and MediaEval gains are small and NOT significant (ME CIs wide, event-cluster).

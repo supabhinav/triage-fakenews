@@ -38,6 +38,10 @@ Cross-domain (AUC; Fakeddit-trained pattern experts vs zero-shot knowledge exper
 **TRIAGE** (leave-one-domain-out): mean AUC over the three datasets rises from 0.753 to **0.812** and Snopes AUC from
 0.617 to **0.832**, while Fakeddit AUC stays at 0.940.
 
+With Snopes labels (5-fold cross-validation, so not zero-shot), averaging a Qwen2.5-7B text LoRA with the evidence ensemble
+gives Snopes AUC **0.891** against 0.835 for the ensemble alone (p < .001). Adding the Qwen2.5-VL LoRA to TRIAGE's pattern
+expert gains 0.010-0.019 AUC on Fakeddit; its Snopes and MediaEval changes are not significant.
+
 Also reported: Snopes accuracy in the base paper (0.714) equals the majority-class rate (0.709); unfiltered web evidence
 leaks Snopes labels; negated prompts invert VLM judgements (yes-bias). See `results/writeups/` for every experiment.
 
@@ -48,7 +52,7 @@ git clone https://github.com/supabhinav/triage-fakenews && cd triage-fakenews
 pip install -r requirements.txt                 # add requirements-extras.txt for OCR, evidence retrieval, distillation
 bash reproduce.sh check                         # ~15 min on one T4: data + frozen fusion sanity check (acc 0.858, AUC 0.931)
 bash reproduce.sh main                          # data -> baseline -> pattern + knowledge experts -> stacks (paper main tables)
-bash reproduce.sh all                           # every pipeline 00-10 (scaling, robustness, MediaEval, extensions, evidence, TRIAGE)
+bash reproduce.sh all                           # every pipeline 00-12 (scaling, robustness, MediaEval, extensions, evidence, TRIAGE, adaptation, limitation checks)
 bash reproduce.sh tables                        # CPU only: rebuild the tables from saved predictions in $FND_WORK/results
 ```
 
@@ -68,11 +72,11 @@ scripts/
   scaling/           training-set-size curve (1k to 20k posts)
   robustness/        image/text perturbations
   analysis/          explainability, calibration, rationale distillation, cost benchmark
-  cross_domain/      MediaEval analysis, mixed-domain fine-tuning
+  cross_domain/      MediaEval analysis, mixed-domain fine-tuning, few-shot adaptation and calibration (xdom_*)
   extensions/        consistency features, OCR, captions, gated fusion, noisy-label check
   evidence/          Wikipedia / web / reverse-image evidence retrieval with leakage filters, evidence-augmented verifiers
   triage/            the TRIAGE router and its ablations (CPU only)
-pipelines/           00_data.sh ... 10_triage.sh: the run order used for the paper
+pipelines/           00_data.sh ... 12_limitation_checks.sh: run order (12 has no results yet)
 notebooks/           week-3 core pipeline and week-4 knowledge-expert notebooks (same steps, notebook form)
 configs/hparams.yaml all seeds and hyperparameters in one place (reference record)
 results/             result tables and write-ups from the paper runs (see "Results files" below)
@@ -120,6 +124,10 @@ Each row gives the pipeline stage that produces the inputs and the script that p
 | Fusion-head baselines | cross-attention and bilinear (MFB) heads, alone and in the stack | `pipelines/08_extensions.sh` -> `scripts/extensions/ext_fusion.py xattn ...`, `fusion_heads_analysis.py` |
 | 512 px QVL ablation | QVL-3B LoRA trained at 512 px on 20k posts | `pipelines/02_pattern_experts.sh` (px512 runs) -> `scripts/extensions/px512_stack.py` |
 | Table + Fig: TRIAGE (LODO); Table: TRIAGE ablation; Fig: selective prediction | router results, ablations, deferral curve | `pipelines/10_triage.sh` -> `scripts/triage/triage.py` |
+| Few-shot target adaptation, router tuning, calibration | k = 20-200 target labels, event-disjoint MediaEval splits | `pipelines/11_cross_dataset.sh` -> `scripts/cross_domain/xdom_*.py` |
+| Snopes text LoRA + evidence ensemble | out-of-fold fusion, paired bootstrap | `pipelines/11_cross_dataset.sh` -> `snopes_text_lora_cv5.py`, `fuse_text_lora.py` |
+| TRIAGE + QVL-LoRA | pattern expert with Qwen2.5-VL LoRA, bootstrap vs original | `pipelines/11_cross_dataset.sh` -> `triage.py`, `triage_qvl_boot.py` |
+| Limitation checks (not finished) | other LLM families, memorisation, time-filtered evidence, caption + OCR input | `pipelines/12_limitation_checks.sh` |
 | Fig: negated prompts | yes-bias / negation inversion | `scripts/knowledge_experts/score_llm.py vl3b (or vl7b) snopes claim_false,claim_false_text,...` + `compute_all_f1.py` |
 | Table + Fig: robustness | 9 perturbations | `pipelines/06_robustness_analysis.sh` -> `scripts/robustness/robustness_analysis.py` |
 | Table + Fig: calibration | ECE in and out of domain, temperature scaling | `scripts/analysis/calibration.py` |
@@ -141,26 +149,32 @@ Quick check that the setup is right: `python scripts/pattern_experts/frozen_fusi
 
 ## Released artifacts
 
-The datasets are not redistributed (see `data/README.md`). To check our numbers without retraining, the following will be
-attached to the GitHub release and archived on Zenodo:
+The datasets are not redistributed (see `data/README.md`). `results/scores/` holds per-post scores (ids, labels and
+probabilities only, no post text): every LLM / evidence-LLM run on the three datasets (`llm/`), the trained pattern models on
+Snopes and MediaEval (`pattern_probs_*.csv`), and the two zero-shot experts on Snopes (`snopes_zero_shot_logits.csv`).
+`python scripts/unpack_scores.py` puts them where the analysis scripts expect them.
 
-- per-post predictions of every model and seed (`results/*.npy`, LLM score `*.csv`)
+The following will be attached to the GitHub release and archived on Zenodo:
+
+- per-post predictions of the trained models on the Fakeddit test and validation posts (`results/*.npy`)
 - LoRA adapters + classification heads (`ckpt/`) for CLIP-B/32, CLIP-L, SigLIP, Qwen2.5-VL-3B/7B
 - split and id files (`data/splits/`), including the 20k Fakeddit pool ids
 - the filtered evidence sets used for the evidence experiments
 
 ## Results files
 
-`results/` holds the numbers behind the paper, as produced on Kaggle (no per-post probabilities or checkpoints):
+`results/` holds the numbers behind the paper, as produced on Kaggle (no checkpoints):
 
 - `results/all_results_f1.md`, `results/all_results_f1.csv`: accuracy, fake-class P/R/F1, macro-F1 and AUC for every run (4k regime).
 - `results/tables/`: raw tables written by the analysis scripts (scaling, robustness, calibration, efficiency, MediaEval,
   evidence and reverse-image evidence, leak diagnostics, QVL-LoRA 4k/20k stacks, round-2 and px512 tables, extensions,
-  fusion heads, disagreement stacking, TRIAGE tables, event-disjoint check, Snopes text LoRA).
+  fusion heads, disagreement stacking, TRIAGE tables, event-disjoint check, Snopes text LoRA, cross-dataset adaptation
+  `xdom_*`, text-LoRA fusion, TRIAGE + QVL-LoRA).
+- `results/scores/`: per-post scores (see "Released artifacts").
 - `results/writeups/`: one write-up per experiment round, in run order (`week3_*` ... `week5_*`, `dec5_results.md`,
   `extensions_results.md`, `evidence_retrieval_results.md`, `qwenvl_lora_results.md`, `mediaeval_results.md`,
   `round_dec8_results.md` (final 20k stack + QVL-LoRA, 3 seeds: acc .906, F1 .891, AUC .966),
-  `reverse_image_evidence_results.md`). File paths inside them refer to the original Kaggle working copies;
+  `reverse_image_evidence_results.md`, `cross_dataset_results.md` (Dec 16-20)). File paths inside them refer to the original Kaggle working copies;
   the cleaned script of the same name lives under `scripts/`. Kaggle accounts are anonymised as "account A-D".
 
 ## Known differences from the paper runs

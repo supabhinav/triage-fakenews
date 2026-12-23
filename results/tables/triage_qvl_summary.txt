@@ -1,0 +1,11 @@
+# TRIAGE re-run with qvl3b_lora (4 seeds) added to the pattern expert (PAT += qvl3b_lora), triage.py 65496ea5 + nan_to_num(0.5) on loaded probs (now built into scripts/triage/triage.py), Kaggle account A, CPU, done 2026-12-18 ~12:00 UTC. Kaggle: results/trust_qvl/.
+# Code map (matches Dec 7 final): S00 = TRIAGE (learned gate), S01 = TRIAGE-U (unsupervised SML gate), S15 = previous best raw stack, S16/S17 knowledge-only.
+# Shift-protocol AUC (fd / sn / me), old (Dec 7) -> new (+QVL):
+#  TRIAGE   S00: .944/.704/.688 -> .953/.704/.693   mF1 .874/.669/.623 -> .885/.669/.636
+#  TRIAGE-U S01: .940/.832/.663 -> .949/.833/.674   mean AUC .812 -> .819; mF1 .866/.764/.596 -> .880/.769/.608
+#  prev best S15: .945/.617/.697 -> .955/.627/.708
+# Abstain 20% (fd/sn/me acc): see abst rows. SML reliabilities unchanged. No bootstrap run for the delta.
+shift fd: S00 .886 .873 .885 .953 .051 | S01 .881 .868 .880 .949 .192 | S15 .890 .873 .888 .955 .025
+shift sn: S00 .719 .798 .669 .704 .194 | S01 .807 .863 .769 .833 .240 | S15 .542 .600 .528 .627 .300 | S16 .799 .855 .762 .820
+shift me: S00 .663 .733 .636 .693 .104 | S01 .637 .714 .608 .674 .101 | S15 .556 .549 .555 .708 .285
+strict fd: S00 .611 .693 .580 .882 | S01 .536 .656 .470 .937 | S15 .890 .873 .888 .955

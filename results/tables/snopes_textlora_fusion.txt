@@ -1,0 +1,8 @@
+Snopes (n=412) fusion of 5-fold OOF Qwen2.5-7B text LoRA (5 seeds, mean) with zero-shot knowledge expert (allrev evidence ens). Dec 19 05:01 UTC, Kaggle account A.
+name AUC acc mF1 fakeF1 | dAUC vs knowledge [95% CI] p(two-sided), paired bootstrap 5000
+knowledge_zs 0.835 0.813 0.759 0.873
+lora_oof 0.842 0.777 0.704 0.851 | +0.008 [-0.049,+0.066] p 0.804
+lora_zeroshot 0.294 0.296 0.274 0.147 | -0.541 [-0.625,-0.454] p 0.000
+fuse_know+lora 0.891 0.825 0.770 0.883 | +0.056 [+0.030,+0.083] p 0.000
+fuse_know+lora+pat 0.882 0.828 0.774 0.884 | +0.048 [+0.020,+0.077] p 0.000
+Note: LoRA uses Snopes labels (5-fold CV, in-domain supervised), so this is a target-labelled setting, not zero-shot transfer.

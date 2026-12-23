@@ -23,7 +23,7 @@ from sklearn.metrics import roc_auc_score, f1_score
 from sklearn.model_selection import StratifiedKFold
 torch.set_num_threads(max(1, (os.cpu_count() or 2) - 1))
 W = os.environ.get('FND_WORK', 'work'); DATA, RES, FEAT = f'{W}/data', f'{W}/results', f'{W}/features'
-RX, RT = f'{RES}/ext', f'{RES}/trust'; os.makedirs(RT, exist_ok=True)
+RX, RT = f'{RES}/ext', f"{RES}/{os.environ.get('TRUST_OUT', 'trust')}"; os.makedirs(RT, exist_ok=True)
 SEEDS = [int(s) for s in os.environ.get('SEEDS', '0,1,2,3,4').split(',')]
 EV_CONDS = os.environ.get('EV_CONDS', 'all_clean,web_clean,wiki,cap_clean').split(',')   # preference order, clean only
 OUT = []
@@ -61,7 +61,7 @@ assert COMPS, 'no pattern-expert base models found'
 def base_prob(t, s, dom_or_val, ids):
     if t == 'Q3': return clipp([Q3.get(i, .5) for i in ids])
     ss = s if s in COMPS[t] else COMPS[t][s % len(COMPS[t])]          # fewer seeds available -> reuse one (logged)
-    pre = 'probs_val_' if dom_or_val == 'val' else PRE[dom_or_val]; p = np.load(fpath(pre, t, ss))
+    pre = 'probs_val_' if dom_or_val == 'val' else PRE[dom_or_val]; p = np.nan_to_num(np.load(fpath(pre, t, ss)), nan=.5)   # a few fp16 QVL scores are NaN
     if dom_or_val == 'me': p = p[ENM] if len(p) == len(MEALL) else p
     return clipp(p)
 def dis_feats(P, names):
