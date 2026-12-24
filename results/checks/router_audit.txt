@@ -47,3 +47,42 @@ as k0 sn .19 .81 .62 | .16 .44 .31 | .95 .05     as kev sn .15 .50 .80 | .16 .45
 no k0 fd .45 .62 .50 | .72 .27 .27 | 1.0 .00     no kev fd .46 .61 .49 | .72 .27 .27 | 1.0 .00
 no k0 me .11 .80 .28 | .30 .09 .20 | .73 .27     no kev me .10 .49 .25 | .30 .15 .20 | .65 .35
 no k0 sn .05 .00 .00 | .10 .44 .31 | .01 .99     no kev sn .13 .00 .00 | .10 .45 .31 | .01 .99
+
+# Rerun on regenerated predictions, 24 Dec 2026 (stored predictions were lost; the paper keeps the values above)
+Inputs: the re-scored predictions after the 24 Dec file loss (68/68 Snopes/MediaEval fingerprints matched the Dec 16 pack within .001).
+Result: every significance decision in the paper is unchanged. 37 of the 66 cells in the routing table move by 0.001-0.005 AUC (largest: TRIAGE learned, Snopes, no evidence, .758 -> .753); the rest match exactly.
+
+## Table the routing table (mean AUC over 5 seeds; paper -> rerun; only changed cells listed)
+Original setup
+- Pattern expert only: Fakeddit .946->.945, Snopes .623->.625, MediaEval .687->.684
+- No evidence, Static stacking: .946->.945, .567->.568, .654->.649
+- No evidence, Plain average: MediaEval .646->.642, Snopes .649->.650
+- No evidence, TRIAGE learned: .946->.945, Snopes .758->.753, MediaEval .688->.685
+- No evidence, TRIAGE-U: Fakeddit .940->.939, MediaEval .621->.619 (Snopes .778 same)
+- Evidence, Static stacking: .946->.945, .579->.582, .675->.672
+- Evidence, Plain average: Snopes .701->.702, MediaEval .675->.672
+- Evidence, TRIAGE learned: .946->.945, MediaEval .692->.688 (Snopes .703 same)
+- Evidence, TRIAGE-U: Fakeddit .942->.941, MediaEval .671->.668 (Snopes .835 same)
+- Knowledge expert rows: identical.
+Independent setup
+- Pattern expert only: .941->.940, .569->.570, .690->.691
+- No evidence, Static stacking: Snopes .550->.552, MediaEval .650->.651
+- No evidence, Plain average: Snopes .596->.598, MediaEval .651->.652
+- No evidence, TRIAGE learned: Snopes .598->.599, MediaEval .694->.695
+- No evidence, TRIAGE-U: Snopes .617->.618
+- Evidence, Static stacking: .593->.596, .675->.676
+- Evidence, Plain average: Fakeddit .939->.938, Snopes .648->.649
+- Evidence, TRIAGE-U: Snopes .569->.570
+- Evidence, TRIAGE learned and Knowledge rows: identical.
+
+## Tests quoted in the text (paper -> rerun; Holm p unchanged in every case)
+- Original, Snopes, TRIAGE-U vs average (evidence): +.133 [.086,.183] -> +.131 [.084,.180], p .006
+- Original, Snopes, TRIAGE-U vs LLM: +.019 [-.005,.043] -> +.019 [-.005,.044]; -.010 [-.037,.017] -> -.010 [-.038,.017], n.s.
+- Independent, Snopes, TRIAGE-U vs average (evidence): -.081 [-.098,-.065] -> identical, p .006
+- Independent, Snopes, TRIAGE-U vs LLM (evidence): -.250 [-.331,-.169] -> -.248 [-.330,-.166], p .006
+- Independent, Snopes, TRIAGE-U vs average (no evidence, seed-ensembled): -.017 -> -.016, p .006
+- All MediaEval tests stay n.s. (Holm 1.0); all Fakeddit tests keep their decisions.
+- Router bar chart values: P .623->.625, A .701->.702 (original); P .569->.570, A .648->.649, U .569->.570 (independent); K, T unchanged.
+
+## Likely cause
+Regenerated predictions, not a code change: some refitted heads (e.g. image-only head seed 0) are not bit-reproducible on GPU, and the Qwen-3B / LLM scores came back from the CSV copies in the public repo. Differences are at most .005 AUC.
