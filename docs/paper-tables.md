@@ -32,6 +32,7 @@ Each row gives the pipeline stage that produces the inputs and the script that p
 | Router audit (original vs independent views) | label-free routing table and reliability estimates | `scripts/checks/triage_audit.py` |
 | Evidence significance (two-sided, Holm) | evidence table p values | `scripts/checks/evidence_stats.py` |
 | Unused Fakeddit posts | finished models on 3,000 unused posts | `scripts/checks/fresh_fakeddit/go_fresh.sh` |
+| Table: FineFake | frozen system on three FineFake groups | `scripts/checks/finefake/go_finefake.sh` |
 | MIMoE-FND | trained on the 4k split | `scripts/checks/mimoe_fnd/go_mimoe.sh` |
 | Fig: negated prompts | yes-bias / negation inversion | `scripts/knowledge_experts/score_llm.py vl3b (or vl7b) snopes claim_false,claim_false_text,...` + `compute_all_f1.py` |
 | Table + Fig: robustness | 9 perturbations | `pipelines/06_robustness_analysis.sh` -> `scripts/robustness/robustness_analysis.py` |

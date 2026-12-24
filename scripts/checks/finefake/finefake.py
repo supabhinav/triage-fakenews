@@ -1,5 +1,6 @@
 # FineFake test of the frozen system (PROTOCOL.md, run B). Nothing is trained or tuned on FineFake.
-# usage: python finefake.py prep (CPU) | fusion | q3 | lora <b32|siglip|clipL> | llm <vl7b|llm14b|llm32b> | analyze (CPU)
+# LLM_MAX_MIN caps the minutes per LLM (the paper used 50 for llm32b); posts are shuffled, so a cap leaves a random subset.
+# Run ff_ext.py before analyze. usage: python finefake.py prep (CPU) | fusion | q3 | lora <b32|siglip|clipL> | llm <vl7b|llm14b|llm32b> | analyze (CPU)
 import os, sys, re, glob, json, time, shutil, zipfile, pickle, subprocess
 os.environ.setdefault('FWS', 'ff'); os.environ.setdefault('HF_HOME', '/tmp/hf')
 import numpy as np, pandas as pd
@@ -93,17 +94,25 @@ def llm(which):
     def score(ts):
         e = tok([chat(prompt.format(t=t)) for t in ts], return_tensors='pt', padding=True, add_special_tokens=False).to(dev); z = m(**e, logits_to_keep=1).logits[:, -1].float()[:, YN]
         return np.nan_to_num(1 - torch.softmax(z, 1)[:, 0].cpu().numpy(), nan=.5)
-    c = np.concatenate([score(list(ck.text[i:i + 8])) for i in range(0, 24, 8)]); r = np.corrcoef(pd.Series(c).rank(), pd.Series(st[ck.id].values).rank())[0, 1]
-    print(which, 'check: rank corr with stored scores', round(r, 3), 'mean abs diff', np.abs(c - st[ck.id].values).mean().round(3), flush=True); assert r > .9, 'scores do not reproduce the published ones'
-    td = me[~me.id.isin(done.id) & (me.en == 1)]; t0 = time.time()
-    for i in range(0, len(td), 8):
-        b = td.iloc[i:i + 8]; done = pd.concat([done, pd.DataFrame({'id': b.id.values, 'p_fake': score(list(b.text))})], ignore_index=True)
-        if i % 160 == 0 or i + 8 >= len(td): done.to_csv(out, index=False); print(which, i, len(td), f'{time.time() - t0:.0f}s', flush=True)
+    # Dec 24 diagnosis of the llm14b failure: the check is run with batches of 8 (left padding) and of 1 (as the published scores were made)
+    ref = st[ck.id].values; R_ = {}
+    for bs in (8, 1):
+        try:
+            c = np.concatenate([score(list(ck.text[i:i + bs])) for i in range(0, 24, bs)]); r = np.corrcoef(pd.Series(c).rank(), pd.Series(ref).rank())[0, 1]
+            R_[bs] = (r, float(np.abs(c - ref).mean())); print(which, f'check bs{bs}: rank corr {r:.3f} mean abs diff {np.abs(c - ref).mean():.3f} n_half {(np.abs(c - .5) < 1e-6).sum()}', flush=True)
+        except Exception as e: print(which, f'check bs{bs} ERROR {type(e).__name__}: {str(e)[:300]}', flush=True); torch.cuda.empty_cache()
+    BS = next((b for b in (8, 1) if b in R_ and (R_[b][0] > .9 or R_[b][1] < .02)), None)   # saturated scores tie, so rank corr alone is not a fair check (14B: mean abs diff .000 but rank corr .65)
+    assert BS, f'scores do not reproduce the published ones {R_}'; print(which, 'using batch size', BS, flush=True)
+    td = me[~me.id.isin(done.id) & (me.en == 1)].sample(frac=1, random_state=0); t0 = time.time(); CAP = float(os.environ.get('LLM_MAX_MIN', 1e9)) * 60   # shuffled, so a time cap leaves a random subset
+    for i in range(0, len(td), BS):
+        b = td.iloc[i:i + BS]; done = pd.concat([done, pd.DataFrame({'id': b.id.values, 'p_fake': score(list(b.text))})], ignore_index=True)
+        if i % 160 == 0 or i + BS >= len(td): done.to_csv(out, index=False); print(which, i, len(td), f'{time.time() - t0:.0f}s', flush=True)
+        if time.time() - t0 > CAP: done.to_csv(out, index=False); print(which, 'TIME CAP reached', len(done), 'posts scored', flush=True); break
     print(which, 'LLM DONE', flush=True)
 def analyze():
     os.environ['PAT'] = 'fusionme_all_mlp,siglipme_lora,clipLme_lora,b32me_lora,ext_imgonly,ext_textonly'; import triage as T; from sklearn.metrics import roc_auc_score; from scipy.stats import rankdata
     B = int(os.environ.get('B', 10000)); OUT = []; say = lambda s: (print(s, flush=True), OUT.append(s))
-    me = pd.read_csv(f'{F}/data/mediaeval_clean.csv', dtype={'id': str, 'src': str}); ALT = {'ext_imgonly': 'fusionme_imgonly_mlp', 'ext_textonly': 'fusionme_textonly_mlp'}
+    me = pd.read_csv(f'{F}/data/mediaeval_clean.csv', dtype={'id': str, 'src': str}); ALT = {}      # image-only / text-only scores come from ff_ext.py
     ffp = lambda pre, t, s: np.load(f'{R}/{pre}{ALT.get(t, t)}_s{s}.npy'); TE = [str(i) for i in T.SPL['test']]; pos = {i: k for k, i in enumerate(TE)}; ck = me.en.values == 0; ci = np.array([pos[i] for i in me.src[ck]]); bad = False
     NSEED = {}
     for t in T.COMPS:

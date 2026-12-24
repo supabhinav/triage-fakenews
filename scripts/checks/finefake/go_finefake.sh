@@ -19,5 +19,6 @@ python -c "import bitsandbytes" 2>/dev/null || pip install -q "bitsandbytes>=0.4
 ( export CUDA_VISIBLE_DEVICES=0; step fusion; step q3; step lora b32; step lora clipL ) &
 ( export CUDA_VISIBLE_DEVICES=1; step lora siglip; step llm vl7b; step llm llm14b ) &
 wait
-step llm llm32b
+LLM_MAX_MIN=${LLM32_MAX_MIN:-50} step llm llm32b
+python -u ff_ext.py > $L/ff_ext.log 2>&1; log "ff_ext rc=$?"      # see ff_ext.log: drop heads that do not reproduce
 step analyze; fin FF_DONE

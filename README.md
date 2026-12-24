@@ -53,6 +53,17 @@ worse than a plain average of the two experts.
 over CLIP+LoRA: +0.039 accuracy; 20k stack + QVL-LoRA over 20k CLIP+LoRA: +0.026). MIMoE-FND, retrained on the 4k split with its public code,
 reaches 0.765 accuracy and 0.706 F1.
 
+FineFake played no part in the design and nothing was trained or tuned on it (1,000 posts per group, no web evidence, AUC):
+
+| Group | Pattern expert | Knowledge expert (LLMs) | Plain average | TRIAGE-U |
+|---|---|---|---|---|
+| Snopes | 0.458 | **0.682** | 0.515 | 0.503 |
+| Social media | 0.397 | **0.610** | 0.434 | 0.445 |
+| News outlets | 0.505 | 0.560 | 0.524 | 0.561 |
+
+The LLM fact-checkers lead on two of the three groups. The router fails the rule fixed in advance: it beats the plain average in
+only one group and is significantly worse on Snopes.
+
 With Snopes labels (5-fold cross-validation, so not zero-shot), averaging a Qwen2.5-7B text LoRA with the evidence ensemble
 gives Snopes AUC **0.891** against 0.835 for the ensemble alone (p < .001). Adding the Qwen2.5-VL LoRA to TRIAGE's pattern
 expert raises Fakeddit AUC by about 0.010; its Snopes and MediaEval changes are not significant.
@@ -150,9 +161,9 @@ The retrieval scripts are in `scripts/evidence/`; web results change over time, 
   fusion heads, disagreement stacking, TRIAGE tables, event-disjoint check, Snopes text LoRA, cross-dataset adaptation
   `xdom_*`, text-LoRA fusion, TRIAGE + QVL-LoRA).
 - `results/scores/`: per-post scores (see "Released artifacts").
-- `results/checks/`: router audit, two-sided evidence statistics, unused Fakeddit posts, MIMoE-FND, other LLM families,
+- `results/checks/`: router audit, two-sided evidence statistics, unused Fakeddit posts, MIMoE-FND, FineFake, other LLM families,
   memorisation and dated evidence. The test rules were fixed in advance in `docs/PROTOCOL.md`; changes are listed in
-  `docs/PROTOCOL_DEVIATIONS.md`. The FineFake test has no results yet.
+  `docs/PROTOCOL_DEVIATIONS.md`. `finefake.md` has the full FineFake results (no posts or images are redistributed).
 - `results/writeups/`: one write-up per experiment round, in run order (`week3_*` ... `week5_*`, `dec5_results.md`,
   `extensions_results.md`, `evidence_retrieval_results.md`, `qwenvl_lora_results.md`, `mediaeval_results.md`,
   `round_dec8_results.md` (final 20k stack + QVL-LoRA, 3 seeds: acc .906, F1 .891, AUC .966),
