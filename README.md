@@ -1,10 +1,11 @@
-# TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection
+# Which signal transfers? Image-text models, language-model fact-checkers and the limits of label-free routing in multimodal fake news detection
 
-**In short:** models trained to spot fake posts from one source often fail on another. TRIAGE combines two kinds of
-detector, image-text models that learn patterns and large language models that check the claim, and decides for each post
-how far to trust each one. With each dataset held out in turn, mean AUC across three datasets rises from 0.753 to 0.812.
+**In short:** image-text models trained on one source of fake posts work well there and poorly elsewhere, while zero-shot
+language-model fact-checkers show the opposite pattern on fact-checked claims. We test whether the right one can be picked
+without labels. Our router, TRIAGE, seemed to do this on Snopes, but only because one model score was used twice: inside an
+expert and in the check of that expert. With independent views the gain disappears.
 
-Code for the paper *"TRIAGE: Trust-aware Routing between Image-text pattern experts And Grounded-Evidence fact-checkers for Multimodal Fake News Detection"* (Abhinav Jha and Ujwala Baruah, NIT Silchar; under review).
+Code for the paper *"Which signal transfers? Image-text models, language-model fact-checkers and the limits of label-free routing in multimodal fake news detection"* (Abhinav Jha and Ujwala Baruah, NIT Silchar; manuscript in preparation).
 
 The work starts from a reproduction of Setiawan et al., *An image and text-based fake news detection with transfer
 learning*, PLoS ONE 20(6): e0324394, 2025 (CLIP + LoRA on a 4k-post Fakeddit subset, Snopes transfer test). It then
@@ -14,9 +15,8 @@ asks which signal transfers across domains:
   Qwen2.5-VL-3B/7B fine-tuned with LoRA, combined in a late-fusion stack.
 - **Knowledge experts** used zero-shot: Qwen2.5-VL-3B/7B and Qwen2.5-7B/14B/32B fact-checker prompts, optionally with
   retrieved evidence.
-- **TRIAGE** calibrates both experts and routes each post between them with a gate that uses only label-free signals
-  (out-of-distribution scores, confidence, expert disagreement). It is evaluated leave-one-domain-out on Fakeddit,
-  Snopes and MediaEval 2016.
+- **TRIAGE** calibrates both experts and routes each post between them with a gate that uses only label-free signals.
+  It is evaluated leave-one-domain-out on Fakeddit, Snopes and MediaEval 2016, and then checked with independent views.
 
 ## Main results
 
@@ -37,14 +37,25 @@ Cross-domain (AUC; Fakeddit-trained pattern experts vs zero-shot knowledge exper
 |---|---|---|
 | Best Fakeddit-trained model | 0.54-0.68 | 0.69 |
 | Qwen2.5-32B fact-checker, zero-shot | 0.793 | near chance |
-| LLM ensemble + filtered web and reverse-image evidence | **0.842** | no gain |
+| LLM ensemble + filtered but undated web and reverse-image evidence (upper bound) | 0.842 | no gain |
 
-**TRIAGE** (leave-one-domain-out): mean AUC over the three datasets rises from 0.753 to **0.812** and Snopes AUC from
-0.617 to **0.832**, while Fakeddit AUC stays at 0.940.
+**TRIAGE** (label-free routing, leave-one-domain-out, with evidence). Snopes AUC of the unsupervised router TRIAGE-U:
+
+| Setup | TRIAGE-U |
+|---|---|
+| Original (one model score shared by the pattern expert and the reliability check) | 0.835 |
+| Independent views | 0.569 |
+
+Earlier versions of this page reported the original setup as a gain. It does not hold: with independent views the router is
+worse than a plain average of the two experts.
+
+**Checks added in December 2026.** The gains of the stacks hold on 3,000 Fakeddit posts that were not used before (4k stack
+over CLIP+LoRA: +0.039 accuracy; 20k stack + QVL-LoRA over 20k CLIP+LoRA: +0.026). MIMoE-FND, retrained on the 4k split with its public code,
+reaches 0.765 accuracy and 0.706 F1.
 
 With Snopes labels (5-fold cross-validation, so not zero-shot), averaging a Qwen2.5-7B text LoRA with the evidence ensemble
 gives Snopes AUC **0.891** against 0.835 for the ensemble alone (p < .001). Adding the Qwen2.5-VL LoRA to TRIAGE's pattern
-expert gains 0.010-0.019 AUC on Fakeddit; its Snopes and MediaEval changes are not significant.
+expert raises Fakeddit AUC by about 0.010; its Snopes and MediaEval changes are not significant.
 
 Also reported: Snopes accuracy in the base paper (0.714) equals the majority-class rate (0.709); unfiltered web evidence
 leaks Snopes labels; negated prompts invert VLM judgements (yes-bias). See `results/writeups/` for every experiment.
@@ -80,7 +91,8 @@ scripts/
   extensions/        consistency features, OCR, captions, gated fusion, noisy-label check
   evidence/          Wikipedia / web / reverse-image evidence retrieval with leakage filters, evidence-augmented verifiers
   triage/            the TRIAGE router and its ablations (CPU only)
-pipelines/           00_data.sh ... 12_limitation_checks.sh: run order (12 has no results yet)
+  checks/            December 2026 checks: router audit, evidence statistics, unused Fakeddit posts, MIMoE-FND, FineFake
+pipelines/           00_data.sh ... 12_limitation_checks.sh: run order (12: other LLM families, memorisation, dated evidence)
 notebooks/           week-3 core pipeline and week-4 knowledge-expert notebooks (same steps, notebook form)
 configs/hparams.yaml all seeds and hyperparameters in one place (reference record)
 results/             result tables and write-ups from the paper runs (see "Results files" below)
@@ -125,12 +137,8 @@ probabilities only, no post text): every LLM / evidence-LLM run on the three dat
 Snopes and MediaEval (`pattern_probs_*.csv`), and the two zero-shot experts on Snopes (`snopes_zero_shot_logits.csv`).
 `python scripts/unpack_scores.py` puts them where the analysis scripts expect them.
 
-The following will be attached to the GitHub release and archived on Zenodo:
-
-- per-post predictions of the trained models on the Fakeddit test and validation posts (`results/*.npy`)
-- LoRA adapters + classification heads (`ckpt/`) for CLIP-B/32, CLIP-L, SigLIP, Qwen2.5-VL-3B/7B
-- split and id files (`data/splits/`), including the 20k Fakeddit pool ids
-- the filtered evidence sets used for the evidence experiments
+Not in the repository: per-post predictions of the trained models on Fakeddit, model checkpoints and the retrieved web pages.
+The retrieval scripts are in `scripts/evidence/`; web results change over time, so a new retrieval will not match ours exactly.
 
 ## Results files
 
@@ -142,6 +150,9 @@ The following will be attached to the GitHub release and archived on Zenodo:
   fusion heads, disagreement stacking, TRIAGE tables, event-disjoint check, Snopes text LoRA, cross-dataset adaptation
   `xdom_*`, text-LoRA fusion, TRIAGE + QVL-LoRA).
 - `results/scores/`: per-post scores (see "Released artifacts").
+- `results/checks/`: router audit, two-sided evidence statistics, unused Fakeddit posts, MIMoE-FND, other LLM families,
+  memorisation and dated evidence. The test rules were fixed in advance in `docs/PROTOCOL.md`; changes are listed in
+  `docs/PROTOCOL_DEVIATIONS.md`. The FineFake test has no results yet.
 - `results/writeups/`: one write-up per experiment round, in run order (`week3_*` ... `week5_*`, `dec5_results.md`,
   `extensions_results.md`, `evidence_retrieval_results.md`, `qwenvl_lora_results.md`, `mediaeval_results.md`,
   `round_dec8_results.md` (final 20k stack + QVL-LoRA, 3 seeds: acc .906, F1 .891, AUC .966),
@@ -152,8 +163,8 @@ The following will be attached to the GitHub release and archived on Zenodo:
 
 - The paper runs were driven from Kaggle notebooks; this repository contains the same scripts with paths made
   configurable and the notebook-only glue (session restore, job queues) removed. The pipelines give the run order.
-- Web-search evidence and the 20k Fakeddit image pool depend on what was online in December 2026; use the released
-  evidence sets and id lists for an exact rerun.
+- Web-search evidence and the 20k Fakeddit image pool depend on what was online in December 2026; an exact
+  rerun of those parts is not possible.
 - fp16 inference on T4 GPUs is not bit-exact across hardware; expect differences in the third decimal.
 
 ## Citation

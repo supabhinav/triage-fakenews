@@ -1,0 +1,24 @@
+# Memorisation check and dated evidence, 23 Dec 2026
+# Snopes NEW = 300 fact-checks published 2025+ (after all models' cutoffs); OLD = 300 from 2020-22. Paired bootstrap B=2000, two-sided. Fake-class F1 at p=0.5.
+## 1. Memorisation (no evidence), AUC OLD vs NEW (independent bootstrap)
+qwen14b    OLD .741 (acc .597 F1 .739)  NEW .681 (acc .557 F1 .711)  old-new +.061 [-.023,+.141] p .139
+phi4       OLD .760 (acc .653 F1 .764)  NEW .750 (acc .577 F1 .721)  old-new +.010 [-.068,+.085] p .795
+llama31_8b OLD .753 (acc .680 F1 .706)  NEW .695 (acc .653 F1 .741)  old-new +.059 [-.019,+.141] p .154
+gemma2_9b  NEW only .762 (acc .710 F1 .749)
+-> post-cutoff drop of .01-.06 AUC, not significant: no clear memorisation effect.
+## 2. Date-bounded (leak-free) evidence v2 = Google News headlines dated before the fact-check (1-year window) + Wikipedia lead as of the day before. Pre-registered, no tuning.
+coverage .97 of 300 (news .93, wiki .82, 5.1 items/claim)   [old v1 ddgs-news filter: coverage .27]
+model       none(all300)  time2 covered n291 (acc/F1)      time2-none covered          all-300 with fallback          leaky unfiltered clean (ref)
+qwen14b     .681          .721 (.653/.754)                  +.032 [-.036,+.100] p .370  .714 +.033 p .324              .879 (clean-time2 +.151 p<.001)
+phi4        .750          .826 (.704/.781)                  +.069 [+.027,+.109] p<.001  .820 +.070 [+.032,+.109] p<.001 .926 (+.100 p<.001)
+llama31_8b  .695          .626 (.629/.730)                  -.074 [-.150,+.008] p .085  .624 -.071 p .073              .794 (+.167 p<.001)
+gemma2_9b   .762          .846 (.766/.809)                  +.079 [+.034,+.125] p .001  .838 +.076 [+.031,+.124] p<.001 (n/a)
+ens4 (mean logit) .751    .806                              +.050 [-.001,+.101] p .051  .801 +.050 p .051
+v1 (ddgs news, cover .27): qwen14b .662 (-.019 p .52), phi4 .775 (+.024 p .11), llama .686 (-.009 p .76)
+-> leak-free evidence helps the stronger models (Phi-4 +.07, Gemma +.08, both p<=.001), not Qwen-14B (n.s.) or Llama-8B (hurts, n.s.); the 4-model ensemble gain is borderline (p .051). Unfiltered web evidence remains far higher (+.10 to +.17 over time2) = post-claim leakage.
+## 3. Evidence coverage MediaEval (clean web evidence; retrieval did not finish for Snopes-OLD and Fakeddit)
+qwen14b me: n228 covered (cover .96 of retrieved) none-on-subset .640 clean-ev .628 | ev-none -.011 p .75 (F1 .652)
+phi4    me: n242 none-on-subset .507 clean-ev .547 | +.038 p .26 (F1 .595)
+llama   me: n248 none-on-subset .487 clean-ev .533 | +.047 p .18 (F1 .370)
+-> evidence does not rescue MediaEval.
+## Fakeddit 1k no-evidence (reference): qwen14b AUC .639 F1 .590; phi4 .597 F1 .586; llama .547 F1 .479

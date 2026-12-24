@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Limitation checks. STATUS (2026-12-22): these runs are not finished, so results/ has no numbers for them yet.
+# Limitation checks. Results: results/checks/other_llm_families.txt and memorisation_and_dated_evidence.txt.
 # Llama and Gemma are gated on Hugging Face: accept their licences and run `huggingface-cli login` first. Needs ddgs.
 set -euo pipefail
 K=scripts/knowledge_experts; E=scripts/evidence
@@ -12,6 +12,7 @@ python $E/ev_time_retrieve.py
 EV2_MID=Qwen/Qwen2.5-14B-Instruct EV2_TAG=qwen14b python $E/ev_time_llm.py
 EV2_MID=microsoft/phi-4 EV2_TAG=phi4 python $E/ev_time_llm.py
 EV2_MID=meta-llama/Llama-3.1-8B-Instruct EV2_TAG=llama31_8b python $E/ev_time_llm.py
+# dated evidence used in the paper (Google News + Wikipedia revisions before the fact-check date): retr3.py, ev3_llm.py, t2_summary.py
 python $E/ev_time_summary.py                       # -> results/lim_summary.txt
 # image caption + OCR text given to the LLM verifier (needs captions / OCR of 08 and evidence of 09)
 for d in me snopes; do

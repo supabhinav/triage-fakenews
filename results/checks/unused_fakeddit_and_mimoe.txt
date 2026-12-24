@@ -1,0 +1,30 @@
+# Unused Fakeddit posts (run A) and MIMoE-FND on the 4k split (run C), 24 Dec 2026
+
+RUN A - unused Fakeddit posts (new n=3000) vs original test (old n=4210). mean over seeds (sd); from fresh/results/fresh_summary.txt
+system                     | test | seeds | acc   | P     | R     | F1    | AUC
+1 CLIP LoRA (base paper)   | new  | 0,1,2 | .8491 | .8583 | .7893 | .8221 | .9163
+                           | old  | 0,1,2 | .8449 | .8633 | .7720 | .8147 | .9124
+2 frozen fusion            | new  | 0,1,2 | .8746 | .8548 | .8627 | .8588 | .9431
+                           | old  | 0,1,2 | .8579 | .8637 | .8058 | .8337 | .9323
+3 stack 4k                 | new  | 0     | .8927 | .8617 | .9020 | .8814 | .9604
+                           | old  | 0     | .8810 | .8807 | .8452 | .8626 | .9505
+4 stack 4k + QVL           | new  | 0     | .9037 | .8844 | .8997 | .8920 | .9619
+                           | old  | 0     | .8976 | .9030 | .8608 | .8814 | .9586
+5 CLIP LoRA 20k            | new  | 0,1,2 | .8978 | .8851 | .8836 | .8843 | .9563
+                           | old  | 0,1,2 | .8628 | .8583 | .8263 | .8419 | .9291
+6 stack 20k + QVL          | new  | 0,1,2 | .9292 | .9196 | .9203 | .9200 | .9813
+                           | old  | 0,1,2 | .9055 | .9148 | .8669 | .8902 | .9669
+(stacks 3/4 have seed 0 only: other seeds lack a stored model, as in the paper)
+Paired bootstrap (B=10000), gain on NEW posts, Holm-adjusted:
+ 3 vs 1 acc +.039 [.027,.051] p .0002 holm .001 ; AUC +.043 p .0002 holm .001
+ 3 vs 2 acc +.020 [.012,.029] holm .001
+ 4 vs 3 acc +.011 [.004,.018] p .0028 holm .0028   (QVL gain holds)
+ 6 vs 5 acc +.026 [.017,.036] holm .001 ; gain shrinks vs old +.040 (shrink +.014 [.001,.027] p .03)
+ No other gain shrinks significantly on new posts. Rescoring reproduced stored scores (mean abs diff <= .0003).
+
+RUN C - MIMoE-FND (Liu et al. WWW 2025, commit 002e7478), trained on the same 3,600 train / 400 val split per seed as our 4k systems, 3 seeds, threshold .5. from mimoe/results/mimoe_summary.txt
+ Fakeddit test n4210: acc .7645 (sd .0070), P .7907, R .6398, F1 .7058, AUC .8286   (per seed acc .758/.772/.764)
+ Snopes n412:         acc .4053, P .7049, R .2763, F1 .3907, AUC .5169
+ MediaEval EN n627:   acc .6055, P .7130, R .6593, F1 .6838, AUC .6064
+ ~215 min training per seed on one T4.
+

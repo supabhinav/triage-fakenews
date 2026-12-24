@@ -1,0 +1,17 @@
+# 2nd LLM family zero-shot vs Qwen (same prompt). AUC [95% CI], acc, fake-F1 @0.5; paired bootstrap dAUC [CI] p. B=2000.
+# Snopes: post bootstrap (n=412). MediaEval: event-cluster bootstrap (24 events, n=627 EN). Fakeddit: CI only (n=4210).
+snopes fact  phi4   .757 [.707,.804] acc .733 F1 .831 | vs q14b .754 +.002 [-.045,.047] p .90 | vs q32b .793 -.036 [-.075,-.001] p .043
+snopes fact  llama  .787 [.739,.831] acc .701 F1 .761 | vs q14b +.033 [-.023,.088] p .26 | vs q32b -.006 [-.054,.042] p .84
+snopes fact  gemma  .796 [.751,.838] acc .714 F1 .772 | vs q14b +.042 [-.001,.081] p .057 | vs q32b +.003 [-.029,.037] p .86
+snopes claim phi4   .793 [.748,.836] acc .740 F1 .823 | vs q14b .720 +.073 [.029,.120] p <.001 | vs q32b .776 +.017 [-.020,.052] p .39
+snopes claim llama  .750 [.698,.796] acc .711 F1 .796 | vs q14b +.030 [-.016,.078] p .25 | vs q32b -.026 [-.067,.012] p .18
+snopes claim gemma  .793 [.750,.834] acc .745 F1 .819 | vs q14b +.072 [.032,.117] p .001 | vs q32b +.016 [-.017,.053] p .34
+me fact  phi4   .549 [.406,.786] acc .600 F1 .742 | vs q14b .552 -.002 [-.107,.104] p .93 | vs q32b .560 -.011 [-.093,.070] p .89
+me fact  llama  .573 [.364,.813] acc .561 F1 .586 | vs q14b +.022 [-.075,.175] p .84 | vs q32b +.014 [-.116,.188] p .98
+me fact  gemma  .585 [.461,.779] acc .539 F1 .568 | vs q14b +.034 [-.068,.149] p .57 | vs q32b +.025 [-.062,.113] p .55
+me claim phi4   .504 [.384,.714] acc .579 F1 .713 | vs q14b .509 -.006 [-.105,.061] p .95
+me claim llama  .558 [.361,.784] acc .528 F1 .640 | vs q14b +.049 [-.080,.189] p .57
+me claim gemma  .575 [.440,.800] acc .568 F1 .634 | vs q14b +.066 [-.023,.141] p .13
+fakeddit fact phi4  .649 [.632,.665] acc .467 F1 .615
+fakeddit fact llama .578 [.561,.597] acc .557 F1 .526
+fakeddit fact gemma .688 [.671,.704] acc .651 F1 .619

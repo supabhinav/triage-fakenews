@@ -28,7 +28,11 @@ Each row gives the pipeline stage that produces the inputs and the script that p
 | Few-shot target adaptation, router tuning, calibration | k = 20-200 target labels, event-disjoint MediaEval splits | `pipelines/11_cross_dataset.sh` -> `scripts/cross_domain/xdom_*.py` |
 | Snopes text LoRA + evidence ensemble | out-of-fold fusion, paired bootstrap | `pipelines/11_cross_dataset.sh` -> `snopes_text_lora_cv5.py`, `fuse_text_lora.py` |
 | TRIAGE + QVL-LoRA | pattern expert with Qwen2.5-VL LoRA, bootstrap vs original | `pipelines/11_cross_dataset.sh` -> `triage.py`, `triage_qvl_boot.py` |
-| Limitation checks (not finished) | other LLM families, memorisation, time-filtered evidence, caption + OCR input | `pipelines/12_limitation_checks.sh` |
+| Other LLM families, memorisation, dated evidence | Phi-4, Llama-3.1-8B, Gemma-2-9B; Snopes 2020-22 vs 2025+; evidence dated before the fact-check | `pipelines/12_limitation_checks.sh`, `scripts/evidence/retr3.py`, `ev3_llm.py`, `t2_summary.py`, `scripts/checks/llm2_sig.py` |
+| Router audit (original vs independent views) | label-free routing table and reliability estimates | `scripts/checks/triage_audit.py` |
+| Evidence significance (two-sided, Holm) | evidence table p values | `scripts/checks/evidence_stats.py` |
+| Unused Fakeddit posts | finished models on 3,000 unused posts | `scripts/checks/fresh_fakeddit/go_fresh.sh` |
+| MIMoE-FND | trained on the 4k split | `scripts/checks/mimoe_fnd/go_mimoe.sh` |
 | Fig: negated prompts | yes-bias / negation inversion | `scripts/knowledge_experts/score_llm.py vl3b (or vl7b) snopes claim_false,claim_false_text,...` + `compute_all_f1.py` |
 | Table + Fig: robustness | 9 perturbations | `pipelines/06_robustness_analysis.sh` -> `scripts/robustness/robustness_analysis.py` |
 | Table + Fig: calibration | ECE in and out of domain, temperature scaling | `scripts/analysis/calibration.py` |

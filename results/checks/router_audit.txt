@@ -1,0 +1,49 @@
+# Router audit (triage_audit.py), 23 Dec 2026: original setup against independent views
+# Mean AUC over seeds (fd / sn / me). pat: as = as_published (Q3 in pattern expert), no = no_shared_view. kev = with web evidence, k0 = no evidence.
+as TRIAGE-U|kev .942 .835 .671   (Dec 7 published: .940 .832 .663 -> matches within .01)
+as TRIAGE-U|k0  .940 .778 .621
+as TRIAGE|kev   .946 .703 .692
+as TRIAGE|k0    .946 .758 .688
+as average|kev  .941 .701 .675
+as average|k0   .940 .649 .646
+as knowledge|kev .665 .820 .607
+as knowledge|k0  .662 .795 .548
+as pattern|-    .946 .623 .687
+as static stack|kev .946 .579 .675 ; |k0 .946 .567 .654
+no TRIAGE-U|kev .931 .569 .611
+no TRIAGE-U|k0  .926 .617 .551
+no TRIAGE|kev   .941 .658 .698
+no TRIAGE|k0    .941 .598 .694
+no average|kev  .939 .648 .678 ; |k0 .938 .596 .651
+no knowledge    same as above (.665/.820/.607 kev; .662/.795/.548 k0)
+no pattern|-    .941 .569 .690
+no static stack|kev .941 .593 .675 ; |k0 .941 .550 .650
+# Paired two-sided tests (dAUC [95% CI] Holm p), B=10000, ME by event:
+as sn TRIAGE-U|kev>average|kev +.133 [+.086,+.183] ph .006
+as sn TRIAGE|kev>average|kev  -.027 [-.038,-.017] ph .006
+as sn TRIAGE|kev>pattern      +.051 [+.034,+.068] ph .006
+as sn TRIAGE-U|k0>pattern     +.158 [+.107,+.212] ph .006
+as sn TRIAGE-U|kev>pattern    +.212 [+.149,+.276] ph .006
+as sn TRIAGE|k0>pattern       +.072 [+.045,+.100] ph .006
+as sn TRIAGE|k0>average|k0    +.045 [+.024,+.067] ph .006
+as sn TRIAGE-U|k0>average|k0  +.131 [+.087,+.179] ph .006
+as sn TRIAGE-U|kev>knowledge|kev +.019 [-.005,+.043] ph 1.0
+as sn TRIAGE-U|k0>knowledge|k0   -.010 [-.037,+.017] ph 1.0
+as fd TRIAGE|kev>average +.005 [+.003,+.006] ph .011 ; TRIAGE-U|kev>pattern -.004 ph .011 ; TRIAGE-U|k0>pattern -.006 ph .011 ; TRIAGE|k0>average +.006 ph .011 ; TRIAGE-U>knowledge ~+.28
+as me: all n.s. (Holm 1.0): TRIAGE-U|kev>average -.002, TRIAGE|kev>pattern +.004, TRIAGE-U|kev>knowledge +.070 [-.126,+.153], TRIAGE-U|k0>pattern -.076 [-.222,+.132], TRIAGE|kev>average +.023
+no sn TRIAGE-U|kev>average|kev -.081 [-.098,-.065] ph .006
+no sn TRIAGE|kev>average|kev  -.034 [-.045,-.023] ph .006
+no sn TRIAGE|kev>pattern      +.048 [+.032,+.063] ph .006
+no sn TRIAGE-U|k0>pattern     +.012 [+.007,+.016] ph .006
+no sn TRIAGE-U|kev>knowledge|kev -.250 [-.331,-.169] ph .006
+no sn TRIAGE-U|k0>knowledge|k0   -.213 [-.290,-.137] ph .006
+no sn TRIAGE|k0>average|k0 -.018 ph .006 ; TRIAGE-U|k0>average|k0 -.017 ph .006 ; TRIAGE|k0>pattern +.011 ph .19 ; TRIAGE-U|kev>pattern +.000 ph 1.0
+no fd TRIAGE-U|k0>pattern -.015, TRIAGE|k0>average +.003, TRIAGE-U|kev>pattern -.010, TRIAGE-U|kev>average -.008 (all ph .011); TRIAGE|kev>average +.002 ph .067
+no me: all n.s. (TRIAGE|kev>pattern +.010 ph .19; TRIAGE-U>average -.07 to -.11, CIs span 0)
+# SML mean over seeds: v_pat v_know v_q3 | true_pat true_know true_q3 | share_favour_llm share_degenerate
+as k0 fd .55 .56 .56 | .74 .27 .27 | .55 .00     as kev fd .57 .55 .54 | .74 .27 .27 | .31 .00
+as k0 me .54 .67 .67 | .25 .09 .20 | .79 .00     as kev me .55 .52 .67 | .25 .15 .20 | .40 .00
+as k0 sn .19 .81 .62 | .16 .44 .31 | .95 .05     as kev sn .15 .50 .80 | .16 .45 .31 | .87 .13
+no k0 fd .45 .62 .50 | .72 .27 .27 | 1.0 .00     no kev fd .46 .61 .49 | .72 .27 .27 | 1.0 .00
+no k0 me .11 .80 .28 | .30 .09 .20 | .73 .27     no kev me .10 .49 .25 | .30 .15 .20 | .65 .35
+no k0 sn .05 .00 .00 | .10 .44 .31 | .01 .99     no kev sn .13 .00 .00 | .10 .45 .31 | .01 .99
