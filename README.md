@@ -25,8 +25,8 @@ the transfer sets. Means over seeds; full tables in `results/`.
 
 | System | Train posts | Acc | Precision | Recall | F1 | AUC |
 |---|---|---|---|---|---|---|
-| Base paper, CLIP+LoRA r16 (reported) | 4k | 0.833 | 0.881 | - | 0.794 | - |
-| CLIP+LoRA r16 (our reproduction, 5 seeds) | 4k | 0.838 | - | - | 0.810 | 0.908 |
+| Base paper, CLIP+LoRA r16 (reported) | 4k | 0.833 | 0.875 | 0.727 | 0.794 | - |
+| CLIP+LoRA r16 (our reproduction, 5 seeds) | 4k | 0.838 | 0.842 | 0.782 | 0.810 | 0.908 |
 | Late-fusion stack (CLIP-L LoRA, SigLIP LoRA, frozen fusion, DeBERTa, Qwen-3B) | 4k | 0.884 | 0.890 | 0.841 | 0.865 | 0.952 |
 | Stack + Qwen2.5-VL-3B LoRA | 4k | 0.898 | - | - | 0.882 | - |
 | **Stack + Qwen2.5-VL-3B LoRA (3 seeds)** | 20k | **0.906** | **0.914** | **0.870** | **0.891** | **0.966** |
@@ -35,7 +35,7 @@ Cross-domain (AUC; Fakeddit-trained pattern experts vs zero-shot knowledge exper
 
 | | Snopes (412) | MediaEval 2016 EN (627) |
 |---|---|---|
-| Best Fakeddit-trained model | 0.54-0.68 | 0.69 |
+| Best Fakeddit-trained model | 0.54-0.68 | 0.71 |
 | Qwen2.5-32B fact-checker, zero-shot | 0.793 | near chance |
 | LLM ensemble + filtered but undated web and reverse-image evidence (upper bound) | 0.842 | no gain |
 
@@ -68,7 +68,7 @@ With Snopes labels (5-fold cross-validation, so not zero-shot), averaging a Qwen
 gives Snopes AUC **0.891** against 0.835 for the ensemble alone (p < .001). Adding the Qwen2.5-VL LoRA to TRIAGE's pattern
 expert raises Fakeddit AUC by about 0.010; its Snopes and MediaEval changes are not significant.
 
-Also reported: Snopes accuracy in the base paper (0.714) equals the majority-class rate (0.709); unfiltered web evidence
+Also reported: Snopes accuracy in the base paper (0.714) is close to the majority-class rate (0.709); unfiltered web evidence
 leaks Snopes labels; negated prompts invert VLM judgements (yes-bias). See `results/writeups/` for every experiment.
 
 ## Reproduce
